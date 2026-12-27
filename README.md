@@ -137,4 +137,4 @@ The program appears in `%USERPROFILE%\Gestures-build\Gestures`.
 - Clapping over loud music was tested only on simulated sound: 33 claps out of 40 were heard.
 - It has run on one Windows 11 laptop so far. If you try it on yours, [tell me how it went](https://github.com/BDaaac/clapcast/issues).
 
-<sub>Hand, face and body tracking: <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>. Screen font: <a href="https://fonts.google.com/specimen/Handjet">Handjet</a>, SIL Open Font License. The characters were drawn with an AI image model. The page graphics are rendered by the app's own drawing code: <a href="docs/make_art.py">make_art.py</a>.</sub>
+<sub>Open source under the <a href="LICENSE">MIT license</a>. Hand, face and body tracking: <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>. Screen font: <a href="https://fonts.google.com/specimen/Handjet">Handjet</a>, SIL Open Font License. The characters were drawn with an AI image model. The page graphics are rendered by the app's own drawing code: <a href="docs/make_art.py">make_art.py</a>.</sub>

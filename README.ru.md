@@ -137,4 +137,4 @@ cd clapcast
 - Хлопок поверх громкой музыки проверен только на смоделированном звуке: услышаны 33 из 40.
 - Пока программа работала только на одном ноутбуке с Windows 11. Если попробуешь на своём, [расскажи, как прошло](https://github.com/BDaaac/clapcast/issues).
 
-<sub>Распознавание рук, лица и тела: <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>. Шрифт экрана: <a href="https://fonts.google.com/specimen/Handjet">Handjet</a>, SIL Open Font License. Герои нарисованы нейросетью. Графику этой страницы рисует код самой программы: <a href="docs/make_art.py">make_art.py</a>.</sub>
+<sub>Открытый код, лицензия <a href="LICENSE">MIT</a>. Распознавание рук, лица и тела: <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>. Шрифт экрана: <a href="https://fonts.google.com/specimen/Handjet">Handjet</a>, SIL Open Font License. Герои нарисованы нейросетью. Графику этой страницы рисует код самой программы: <a href="docs/make_art.py">make_art.py</a>.</sub>
