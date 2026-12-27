@@ -7,6 +7,7 @@ import cv2
 import models  # noqa: F401  до mediapipe
 import mediapipe as mp
 import numpy as np
+from lang import tr
 
 MATCH = 0.20          # позы ближе этого расстояния считаются одинаковыми
 NEAREST_MARGIN = 0.04  # насколько поза может уступать самой похожей
@@ -67,14 +68,14 @@ def pose_from_file(path):
     except (OSError, cv2.error):
         image = None
     if image is None:
-        raise ValueError("Не удалось открыть файл как фото. Подойдут JPG, PNG, WEBP и BMP.")
+        raise ValueError(tr("Не удалось открыть файл как фото. Подойдут JPG, PNG, WEBP и BMP."))
     scale = 1280 / max(image.shape[:2])
     if scale < 1:
         image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     with make_hands(static=True) as hands:
         pose = detect(hands, image)
     if pose is None:
-        raise ValueError("На фото не видно руки. Нужна вся кисть целиком, крупно и при хорошем свете.")
+        raise ValueError(tr("На фото не видно руки. Нужна вся кисть целиком, крупно и при хорошем свете."))
     return pose
 
 
@@ -144,9 +145,9 @@ def conflict(command, others):
         table = [step_distance(a, b) for a, b in zip(new, old)]
         if len(new) != len(old):
             if max(table) < MATCH:
-                return other, "один жест начинается так же, как другой целиком"
+                return other, tr("один жест начинается так же, как другой целиком")
         elif max(table) < NEAR:
-            return other, "все позы почти одинаковые"
+            return other, tr("все позы почти одинаковые")
     return None
 
 

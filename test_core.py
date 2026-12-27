@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 
 import actions
+import lang
 import poses
+import skin
 import store
 from clap import ClapDetector
 
@@ -549,3 +551,60 @@ def test_models_open_from_russian_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(models.ctypes.windll.kernel32, "GetShortPathNameW", lambda *a: 0)
     spare = models.ascii_root(str(root), str(tmp_path / "spare"))
     assert (tmp_path / "spare" / "mediapipe" / "modules" / "a.tflite").exists() and "spare" in spare
+
+
+# --- язык ---
+def _phrases():
+    """Все русские фразы программы: (файл, фраза, обёрнута ли в tr)."""
+    import ast
+    import re
+    russian = re.compile("[а-яё]", re.I)
+    for path in sorted(store.APP_DIR.glob("*.py")):
+        if path.name in ("lang.py", "test_core.py"):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        wrapped, docs = set(), set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "tr":
+                wrapped |= {id(c) for c in ast.walk(n.args[0])}
+            if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant):
+                docs.add(id(n.value))
+        for n in ast.walk(tree):
+            if (isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs
+                    and russian.search(n.value)):
+                yield path.name, n.value, id(n) in wrapped
+
+
+def test_every_phrase_has_english():
+    import re
+    late = {"Жесты", "Language / Язык"} | {shout for *_, shout in skin.CutIn.LOOKS.values()}
+    for group, items in actions.GROUPS:
+        late |= {group, *(title for _, title, _ in items)}
+    for name, phrase, wrapped in _phrases():
+        assert wrapped or phrase in late, f"{name}: «{phrase}» мимо tr()"
+        assert phrase in lang.EN or phrase == "Language / Язык", f"{name}: нет перевода «{phrase}»"
+    for russian, english in lang.EN.items():
+        assert not re.search("[а-яё]", english, re.I), english
+        assert sorted(re.findall(r"\{\d\}", russian)) == sorted(re.findall(r"\{\d\}", english)), russian
+
+
+def test_names_follow_language(monkeypatch):
+    auto = {"name": "Свернуть все окна", "action": {"type": "builtin", "value": "minimize_all"}}
+    mine = {**auto, "name": "Начальник идёт"}
+    monkeypatch.setattr(lang, "current", "en")
+    assert actions.title(auto) == "Minimize all windows"
+    assert actions.title(mine) == "Начальник идёт"
+    assert actions.title({"name": "Открыть youtube.com",
+                          "action": {"type": "open", "value": "youtube.com"}}) == "Open youtube.com"
+    monkeypatch.setattr(lang, "current", "ru")
+    assert actions.title({**auto, "name": "Minimize all windows"}) == "Свернуть все окна"
+
+
+def test_language_choice(monkeypatch):
+    monkeypatch.setattr(lang, "current", "ru")
+    for code, wanted in ((0x419, "ru"), (0x43F, "ru"), (0x409, "en"), (0x407, "en")):
+        monkeypatch.setattr(lang.ctypes.windll.kernel32, "GetUserDefaultUILanguage", lambda c=code: c)
+        lang.choose("")
+        assert lang.current == wanted
+    lang.choose("ru")
+    assert lang.current == "ru"

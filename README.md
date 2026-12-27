@@ -70,13 +70,13 @@ Film a pose with the camera or load a photo, chain several poses if you like, an
 
 <a name="t-app"><img src="docs/images/en/title-app.webp" width="100%" alt="The real thing"></a>
 
-Real screens from the app. Its interface is in Russian for now.
+Real screens from the app. The interface speaks English and Russian: it starts in the language of your Windows, and you can switch it in Settings.
 
 | | |
 |---|---|
-| ![Waiting for a clap: microphone on, camera off](docs/images/wait.jpg) | ![Show a sign: camera on](docs/images/active.jpg) |
-| ![Command done](docs/images/done.jpg) | ![Paused: microphone and camera both off](docs/images/pause.jpg) |
-| ![Sign editor](docs/images/editor.jpg) | ![Settings](docs/images/settings.jpg) |
+| ![Waiting for a clap: microphone on, camera off](docs/images/en/wait.jpg) | ![Show a sign: camera on](docs/images/en/active.jpg) |
+| ![Command done](docs/images/en/done.jpg) | ![Paused: microphone and camera both off](docs/images/en/pause.jpg) |
+| ![Sign editor](docs/images/en/editor.jpg) | ![Settings](docs/images/en/settings.jpg) |
 
 <a name="t-run"><img src="docs/images/en/title-run.webp" width="100%" alt="Install"></a>
 

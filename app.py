@@ -16,10 +16,13 @@ from PySide6.QtWidgets import (
     QSpinBox, QStackedWidget, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget)
 
 import actions
+import lang
 import skin
 import store
 import system
+from actions import title as title_of
 from engine import HOTKEYS, Camera, Hotkey, Microphone
+from lang import tr
 from poses import conflict, is_palms, pose_from_file, same_pose
 from skin import (
     MUTED, Backdrop, Chip, CommandPlate, CutIn, DialogBanner, HandIcon, Headline, IconButton,
@@ -89,21 +92,21 @@ class ActionPicker(QWidget):
         self.combo = QComboBox()
         self.combo.setMaxVisibleItems(20)
         for group, items in actions.GROUPS:
-            self._header(group)
+            self._header(tr(group))
             for action_id, title, _ in items:
-                self.combo.addItem("   " + title, ("builtin", action_id))
-        self._header("Своё")
-        self.combo.addItem("   Открыть программу, файл или сайт…", ("open", None))
-        self.combo.addItem("   Нажать своё сочетание клавиш…", ("keys", None))
-        self.combo.addItem("   Напечатать готовый текст…", ("text", None))
+                self.combo.addItem("   " + tr(title), ("builtin", action_id))
+        self._header(tr("Своё"))
+        self.combo.addItem("   " + tr("Открыть программу, файл или сайт…"), ("open", None))
+        self.combo.addItem("   " + tr("Нажать своё сочетание клавиш…"), ("keys", None))
+        self.combo.addItem("   " + tr("Напечатать готовый текст…"), ("text", None))
 
         self.target = QLineEdit()
-        self.target.setPlaceholderText("youtube.com или путь к программе")
+        self.target.setPlaceholderText(tr("youtube.com или путь к программе"))
         open_row = QWidget()
         row = QHBoxLayout(open_row)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.target)
-        row.addWidget(button("Выбрать файл…", self._browse))
+        row.addWidget(button(tr("Выбрать файл…"), self._browse))
 
         keys_row = QWidget()
         row = QHBoxLayout(keys_row)
@@ -116,7 +119,7 @@ class ActionPicker(QWidget):
         row.addWidget(self.key, 1)
 
         self.text = QPlainTextEdit()
-        self.text.setPlaceholderText("Например, ваш адрес или шаблон ответа")
+        self.text.setPlaceholderText(tr("Например, ваш адрес или шаблон ответа"))
         self.text.setFixedHeight(80)
 
         self.stack = QStackedWidget()
@@ -162,7 +165,7 @@ class ActionPicker(QWidget):
         self.stack.setFixedHeight(max(0, self.pages[kind].sizeHint().height()))
 
     def _browse(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Что открывать жестом")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Что открывать жестом"))
         if path:
             self.target.setText(path)
 
@@ -187,7 +190,7 @@ class CommandDialog(QDialog):
             "id": uuid.uuid4().hex, "name": "", "enabled": True, "steps": [],
             "action": {"type": "builtin", "value": "minimize_all"}}
         self.steps = list(self.command["steps"])
-        self.setWindowTitle("Изменить команду" if command else "Новая команда")
+        self.setWindowTitle(tr("Изменить команду") if command else tr("Новая команда"))
         self.setAcceptDrops(True)
         self.setMinimumWidth(740)
 
@@ -200,26 +203,26 @@ class CommandDialog(QDialog):
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.scroll.setWidget(self.content)
 
-        layout.addWidget(label("Жест", "name"))
+        layout.addWidget(label(tr("Жест"), "name"))
         layout.addWidget(label(
-            "Одна поза: её нужно подержать около секунды. Несколько поз: показать "
-            "по порядку, например ладонь, потом кулак. Для двух рук есть готовый жест "
-            "«Ладони вместе»: разведите открытые ладони и сложите.", "muted", wrap=True))
+            tr("Одна поза: её нужно подержать около секунды. Несколько поз: показать по порядку, "
+               "например ладонь, потом кулак. Для двух рук есть готовый жест «Ладони вместе»: "
+               "разведите открытые ладони и сложите."), "muted", wrap=True))
         self.strip = QHBoxLayout()
         self.strip.setAlignment(Qt.AlignLeft)
         layout.addLayout(self.strip)
 
         row = QHBoxLayout()
-        self.upload = button("Загрузить фото…", self._upload)
-        self.shoot = button("Снять с камеры", self._toggle_camera)
-        self.snap = button("Снять через 3 секунды", self._countdown, "primary")
-        self.test = button("Попробовать жест", self._toggle_test)
+        self.upload = button(tr("Загрузить фото…"), self._upload)
+        self.shoot = button(tr("Снять с камеры"), self._toggle_camera)
+        self.snap = button(tr("Снять через 3 секунды"), self._countdown, "primary")
+        self.test = button(tr("Попробовать жест"), self._toggle_test)
         for b in (self.upload, self.shoot, self.snap):
             row.addWidget(b)
         row.addStretch()
         layout.addLayout(row)
 
-        self.video = label("Включаю камеру…", "video")
+        self.video = label(tr("Включаю камеру…"), "video")
         self.video.setAlignment(Qt.AlignCenter)
         self.video.setFixedSize(520, 292)
         layout.addWidget(self.video)
@@ -239,20 +242,20 @@ class CommandDialog(QDialog):
         row.addWidget(self.test_note, 1)
         layout.addLayout(row)
 
-        layout.addWidget(label("Что делать", "name"))
+        layout.addWidget(label(tr("Что делать"), "name"))
         self.picker = ActionPicker(self.command["action"])
         layout.addWidget(self.picker)
-        layout.addWidget(label("Название", "name"))
-        self.name = QLineEdit(self.command["name"])
-        self.name.setPlaceholderText("Можно не заполнять")
+        layout.addWidget(label(tr("Название"), "name"))
+        self.name = QLineEdit(title_of(self.command) if command else "")
+        self.name.setPlaceholderText(tr("Можно не заполнять"))
         layout.addWidget(self.name)
         layout.addStretch()
 
         self.error = label("", "error", wrap=True)
         self.replaces = None  # команда, у которой забираем этот жест
         box = QDialogButtonBox()
-        box.addButton(button("Отмена", self.reject), QDialogButtonBox.RejectRole)
-        box.addButton(button("Сохранить", self._save, "primary"), QDialogButtonBox.ActionRole)
+        box.addButton(button(tr("Отмена"), self.reject), QDialogButtonBox.RejectRole)
+        box.addButton(button(tr("Сохранить"), self._save, "primary"), QDialogButtonBox.ActionRole)
         footer = QVBoxLayout()
         footer.setContentsMargins(20, 6, 20, 16)
         footer.addWidget(self.error)
@@ -260,7 +263,7 @@ class CommandDialog(QDialog):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        outer.addWidget(DialogBanner("Изменить жест" if command else "Новый жест",
+        outer.addWidget(DialogBanner(tr("Изменить жест") if command else tr("Новый жест"),
                                      "cut-wake", skin.YELLOW, 0.56))
         outer.addWidget(self.scroll, 1)
         outer.addLayout(footer)
@@ -300,8 +303,8 @@ class CommandDialog(QDialog):
         self.refilm = None
         clear(self.strip)
         if not self.steps:
-            self.strip.addWidget(label("Поз пока нет. Загрузите фото, перетащите их сюда или", "muted"))
-            self.strip.addWidget(button("Ладони вместе", self._add_palms))
+            self.strip.addWidget(label(tr("Поз пока нет. Загрузите фото, перетащите их сюда или"), "muted"))
+            self.strip.addWidget(button(tr("Ладони вместе"), self._add_palms))
         for i, pose in enumerate(self.steps):
             if i:
                 self.strip.addWidget(label("→", "title"))
@@ -311,9 +314,9 @@ class CommandDialog(QDialog):
             col.addWidget(HandIcon(pose, 92), alignment=Qt.AlignCenter)
             tools = QHBoxLayout()
             for text, tip, slot, enabled in (
-                    ("←", "Переместить раньше", lambda i=i: self._move(i), i > 0),
-                    ("↻", "Переснять эту позу", lambda i=i: self._refilm(i), not is_palms(pose)),
-                    ("✕", "Удалить позу", lambda i=i: self._remove(i), True)):
+                    ("←", tr("Переместить раньше"), lambda i=i: self._move(i), i > 0),
+                    ("↻", tr("Переснять эту позу"), lambda i=i: self._refilm(i), not is_palms(pose)),
+                    ("✕", tr("Удалить позу"), lambda i=i: self._remove(i), True)):
                 t = QToolButton()
                 t.setText(text)
                 t.setToolTip(tip)
@@ -361,10 +364,10 @@ class CommandDialog(QDialog):
         try:
             for path in paths:
                 if any(map(is_palms, self.steps)):
-                    problems.append("К жесту «Ладони вместе» нельзя добавить другие позы.")
+                    problems.append(tr("К жесту «Ладони вместе» нельзя добавить другие позы."))
                     break
                 if len(self.steps) >= MAX_STEPS:
-                    problems.append(f"В жесте может быть не больше {MAX_STEPS} поз.")
+                    problems.append(tr("В жесте может быть не больше {0} поз.", MAX_STEPS))
                     break
                 try:
                     self.steps.append(pose_from_file(path))
@@ -377,7 +380,7 @@ class CommandDialog(QDialog):
 
     def _upload(self):
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "Фото жеста", "", "Фото (*.jpg *.jpeg *.png *.webp *.bmp)")
+            self, tr("Фото жеста"), "", tr("Фото (*.jpg *.jpeg *.png *.webp *.bmp)"))
         if paths:
             self.add_photos(paths)
 
@@ -396,14 +399,14 @@ class CommandDialog(QDialog):
         self.test.setVisible(on)
         self.progress.setVisible(on)
         self.test_note.setVisible(on)
-        self.shoot.setText("Выключить камеру" if on else "Снять с камеры")
+        self.shoot.setText(tr("Выключить камеру") if on else tr("Снять с камеры"))
         self._fit()
 
     def _toggle_camera(self):
         self.error.clear()
         self.timer.stop()
         self._reset_snap()
-        self.video.setText("Включаю камеру…")
+        self.video.setText(tr("Включаю камеру…"))
         self._show_camera(not self.shooting)
         self.camera.set_capture(self.shooting)
 
@@ -412,7 +415,7 @@ class CommandDialog(QDialog):
         self.camera.set_test(None)
         self.progress.setValue(0)
         self.test_note.setText("")
-        self.test.setText("Попробовать жест")
+        self.test.setText(tr("Попробовать жест"))
         self.test.setEnabled(bool(self.steps))
 
     def _toggle_test(self):
@@ -423,8 +426,8 @@ class CommandDialog(QDialog):
         self.passed = self.test_step = 0
         self.test_since, self.note_until = time.monotonic(), 0.0
         self.camera.set_test({**self.command, "steps": self.steps})
-        self.test.setText("Закончить пробу")
-        self.test_note.setText("Покажите жест. Команда при пробе не выполняется.")
+        self.test.setText(tr("Закончить пробу"))
+        self.test_note.setText(tr("Покажите жест. Команда при пробе не выполняется."))
 
     def _tracking(self, status):
         """Подсказывает, на какой позе жест застрял."""
@@ -439,13 +442,13 @@ class CommandDialog(QDialog):
         if status["hint"]:
             text = status["hint"]
         elif status["pose"] is None:
-            text = "Покажите жест. Команда при пробе не выполняется."
+            text = tr("Покажите жест. Команда при пробе не выполняется.")
         elif is_palms(self.steps[0]):
-            text = "Разведите открытые ладони и сложите их."
+            text = tr("Разведите открытые ладони и сложите их.")
         elif now - self.test_since > STUCK_SEC:
-            text = f"Не узнаю позу {step + 1}. Переснимите её кнопкой ↻ под рисунком."
+            text = tr("Не узнаю позу {0}. Переснимите её кнопкой ↻ под рисунком.", step + 1)
         else:
-            text = f"Жду позу {step + 1} из {len(self.steps)}"
+            text = tr("Жду позу {0} из {1}", step + 1, len(self.steps))
         self.test_note.setText(text)
 
     def _test_passed(self):
@@ -453,7 +456,7 @@ class CommandDialog(QDialog):
             self.passed += 1
             self.test_since = time.monotonic()
             self.note_until = self.test_since + 2
-            self.test_note.setText(f"Получилось! Распознано раз: {self.passed}")
+            self.test_note.setText(tr("Получилось! Распознано раз: {0}", self.passed))
 
     def _show_frame(self, image):
         if self.shooting:
@@ -467,23 +470,23 @@ class CommandDialog(QDialog):
         self._show_camera(False)
 
     def _reset_snap(self):
-        self.snap.setText("Снять через 3 секунды")
+        self.snap.setText(tr("Снять через 3 секунды"))
         self.snap.setEnabled(self._has_room())
 
     def _countdown(self):
         self.error.clear()
         self.seconds = 3
         self.snap.setEnabled(False)
-        self.snap.setText("Снимаю через 3…")
+        self.snap.setText(tr("Снимаю через 3…"))
         self.timer.start()
 
     def _tick(self):
         self.seconds -= 1
         if self.seconds > 0:
-            self.snap.setText(f"Снимаю через {self.seconds}…")
+            self.snap.setText(tr("Снимаю через {0}…", self.seconds))
             return
         self.timer.stop()
-        self.snap.setText("Держите руку…")
+        self.snap.setText(tr("Держите руку…"))
         self.camera.record()
 
     def _recorded(self, step):
@@ -494,18 +497,18 @@ class CommandDialog(QDialog):
         elif step:
             self.steps.append(step)
         else:
-            self.error.setText("Руку было плохо видно или она двигалась. "
-                               "Покажите кисть целиком и подержите её секунду.")
+            self.error.setText(tr("Руку было плохо видно или она двигалась. Покажите кисть целиком "
+                                  "и подержите её секунду."))
         self._rebuild()
         self._reset_snap()
 
     # --- сохранение ---
     def problem(self):
         if not self.steps:
-            return "Добавьте хотя бы одну позу."
+            return tr("Добавьте хотя бы одну позу.")
         for i, (a, b) in enumerate(zip(self.steps, self.steps[1:]), 1):
             if same_pose(a, b):
-                return f"Позы {i} и {i + 1} слишком похожи. Замените одну из них."
+                return tr("Позы {0} и {1} слишком похожи. Замените одну из них.", i, i + 1)
         return actions.validate(self.picker.value())
 
     def duplicate(self):
@@ -517,55 +520,54 @@ class CommandDialog(QDialog):
         return None
 
     def _confirm_replace(self, other):
-        box = QMessageBox(QMessageBox.Question, "Жест уже занят",
-                          f"Этот жест сейчас запускает команду «{other['name']}». "
-                          "Заменить её новой?", parent=self)
-        yes = box.addButton("Заменить", QMessageBox.AcceptRole)
-        box.addButton("Отмена", QMessageBox.RejectRole)
+        box = QMessageBox(QMessageBox.Question, tr("Жест уже занят"),
+                          tr("Этот жест сейчас запускает команду «{0}». Заменить её новой?", title_of(other)), parent=self)
+        yes = box.addButton(tr("Заменить"), QMessageBox.AcceptRole)
+        box.addButton(tr("Отмена"), QMessageBox.RejectRole)
         box.exec()
         return box.clickedButton() is yes
 
     def _confirm_similar(self, other):
         """Показывает оба жеста рядом. True: сохранить всё равно."""
         dialog = QDialog(self)
-        dialog.setWindowTitle("Жесты легко перепутать")
+        dialog.setWindowTitle(tr("Жесты легко перепутать"))
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(10)
-        for title, steps in (("Новый жест", self.steps), (other["name"], other["steps"])):
+        for title, steps in ((tr("Новый жест"), self.steps), (title_of(other), other["steps"])):
             layout.addWidget(label(title, "name"))
             row = QHBoxLayout()
             row.setAlignment(Qt.AlignLeft)
             for pose in steps:
                 row.addWidget(HandIcon(pose, 92))
             layout.addLayout(row)
-        layout.addWidget(label("Позы почти одинаковые: камера может выполнить не ту команду. "
-                               "Лучше заменить одну из поз.", wrap=True))
+        layout.addWidget(label(tr("Позы почти одинаковые: камера может выполнить не ту команду. "
+                                  "Лучше заменить одну из поз."), wrap=True))
         row = QHBoxLayout()
         row.addStretch()
-        row.addWidget(button("Сохранить всё равно", dialog.accept))
-        row.addWidget(button("Изменить жест", dialog.reject, "primary"))
+        row.addWidget(button(tr("Сохранить всё равно"), dialog.accept))
+        row.addWidget(button(tr("Изменить жест"), dialog.reject, "primary"))
         layout.addLayout(row)
         return dialog.exec() == QDialog.Accepted
 
     def _save(self):
         problem = self.problem()
         if problem:
-            self.error.setText("Не сохранено. " + problem)
+            self.error.setText(tr("Не сохранено. {0}", problem))
             return
         other = self.duplicate()
         if other and not self._confirm_replace(other):
-            self.error.setText("Не сохранено. Измените жест или замените старую команду.")
+            self.error.setText(tr("Не сохранено. Измените жест или замените старую команду."))
             return
         similar = None if other else conflict({"steps": self.steps}, self.others)
         if similar:
             rival, reason = similar
             if len(rival["steps"]) != len(self.steps):
-                self.error.setText(f"Не сохранено. Жест мешает команде «{rival['name']}»: {reason}. "
-                                   "Начните с другой позы.")
+                self.error.setText(tr("Не сохранено. Жест мешает команде «{0}»: {1}. Начните с "
+                                      "другой позы.", title_of(rival), reason))
                 return
             if not self._confirm_similar(rival):
-                self.error.setText(f"Не сохранено. Измените жест, чтобы он отличался от «{rival['name']}».")
+                self.error.setText(tr("Не сохранено. Измените жест, чтобы он отличался от «{0}».", title_of(rival)))
                 return
         self.replaces = other
         action = self.picker.value()
@@ -588,7 +590,7 @@ class SettingsDialog(QDialog):
 
     def __init__(self, parent, settings, mic):
         super().__init__(parent)
-        self.setWindowTitle("Настройки")
+        self.setWindowTitle(tr("Настройки"))
         self.setMinimumWidth(560)
         self.mic = mic
         self.old_peak = settings["clap_peak"]
@@ -603,58 +605,63 @@ class SettingsDialog(QDialog):
         self.threshold.setRange(3, 80)
         self.threshold.setValue(round(settings["clap_peak"] * 100))
         self.threshold.valueChanged.connect(self._apply_threshold)
-        self.tune = button("Хлопните 3 раза", self._calibrate, "yellow")
-        self.heard = label("Нажмите кнопку и хлопните как обычно: громкость подберу сам.",
+        self.tune = button(tr("Хлопните 3 раза"), self._calibrate, "yellow")
+        self.heard = label(tr("Нажмите кнопку и хлопните как обычно: громкость подберу сам."),
                            "muted", wrap=True)
-        self.double = QCheckBox("Включать камеру только двойным хлопком")
+        self.double = QCheckBox(tr("Включать камеру только двойным хлопком"))
         self.double.setChecked(settings["double_clap"])
 
+        self.language = QComboBox()
+        for code, name in lang.LANGUAGES.items():
+            self.language.addItem(name, code)
+        self.language.setCurrentIndex(self.language.findData(lang.current))
         names = system.cameras()
         self.names = names
         self.camera = QComboBox()
-        self.camera.addItems(names or ["Основная", "Вторая", "Третья"])
+        self.camera.addItems(names or [tr("Основная"), tr("Вторая"), tr("Третья")])
         self.camera.setCurrentIndex(
             system.pick_camera(settings["camera"], settings["camera_name"], names)[0])
         self.sleep = QSpinBox()
         self.sleep.setRange(5, 600)
-        self.sleep.setSuffix(" сек")
+        self.sleep.setSuffix(tr(" сек"))
         self.sleep.setValue(settings["sleep_after"])
         self.keys, self.help_keys = QComboBox(), QComboBox()
         for box, name in ((self.keys, "hotkey"), (self.help_keys, "help_hotkey")):
             box.addItems(list(HOTKEYS))
             box.setCurrentText(settings[name])
         self.banners = QComboBox()
-        for title, kind in (("Все: большие и маленькие", "full"), ("Тихо: только маленькие", "quiet"),
-                            ("Только ошибки", "errors")):
+        for title, kind in ((tr("Все: большие и маленькие"), "full"), (tr("Тихо: только маленькие"), "quiet"),
+                            (tr("Только ошибки"), "errors")):
             self.banners.addItem(title, kind)
         self.banners.setCurrentIndex(self.banners.findData(settings["banners"]))
-        self.private = QCheckBox("Не показывать баннеры на демонстрации экрана")
+        self.private = QCheckBox(tr("Не показывать баннеры на демонстрации экрана"))
         self.private.setChecked(settings["hide_from_share"])
-        self.calls = QCheckBox("Не мешать во время звонков")
-        self.calls.setToolTip("Пока микрофон занят другой программой, хлопки не включают камеру")
+        self.calls = QCheckBox(tr("Не мешать во время звонков"))
+        self.calls.setToolTip(tr("Пока микрофон занят другой программой, хлопки не включают камеру"))
         self.calls.setChecked(settings["quiet_calls"])
-        self.autostart = QCheckBox("Запускать вместе с Windows")
+        self.autostart = QCheckBox(tr("Запускать вместе с Windows"))
         self.autostart.setChecked(store.autostart_enabled())
 
         form = QFormLayout()
         form.setSpacing(10)
-        form.addRow("Громкость сейчас", self.level)
-        form.addRow("Порог хлопка", self.threshold)
+        form.addRow("Language / Язык", self.language)
+        form.addRow(tr("Громкость сейчас"), self.level)
+        form.addRow(tr("Порог хлопка"), self.threshold)
         form.addRow("", self.tune)
         form.addRow("", self.heard)
         form.addRow("", self.double)
-        form.addRow("Камера", self.camera)
-        form.addRow("Выключать камеру без жестов через", self.sleep)
-        form.addRow("Включить камеру клавишами", self.keys)
-        form.addRow("Открыть шпаргалку клавишами", self.help_keys)
-        form.addRow("Баннеры", self.banners)
+        form.addRow(tr("Камера"), self.camera)
+        form.addRow(tr("Выключать камеру без жестов через"), self.sleep)
+        form.addRow(tr("Включить камеру клавишами"), self.keys)
+        form.addRow(tr("Открыть шпаргалку клавишами"), self.help_keys)
+        form.addRow(tr("Баннеры"), self.banners)
         for box in (self.private, self.calls, self.autostart):
             form.addRow("", box)
         self.error = label("", "error", wrap=True)
 
         box = QDialogButtonBox()
-        box.addButton(button("Отмена", self.reject), QDialogButtonBox.RejectRole)
-        box.addButton(button("Сохранить", self._save, "primary"), QDialogButtonBox.ActionRole)
+        box.addButton(button(tr("Отмена"), self.reject), QDialogButtonBox.RejectRole)
+        box.addButton(button(tr("Сохранить"), self._save, "primary"), QDialogButtonBox.ActionRole)
         body = QVBoxLayout()
         body.setContentsMargins(20, 18, 20, 18)
         body.addLayout(form)
@@ -662,7 +669,7 @@ class SettingsDialog(QDialog):
         body.addWidget(box)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(DialogBanner("Настройки", "cut-step", skin.CYAN, 0.48))
+        layout.addWidget(DialogBanner(tr("Настройки"), "cut-step", skin.CYAN, 0.48))
         layout.addLayout(body)
 
         mic.level.connect(self._level)
@@ -678,27 +685,27 @@ class SettingsDialog(QDialog):
     def _calibrate(self):
         self.peaks = []
         self.mic.detector.min_peak = 0.05       # на время настройки слышим и тихие
-        self.heard.setText(f"Хлопайте с паузой около секунды: 0 из {self.CLAPS}")
+        self.heard.setText(tr("Хлопайте с паузой около секунды: 0 из {0}", self.CLAPS))
 
     def _hit(self, peak):
         if self.peaks is None:
             self.claps += 1
-            self.heard.setText(f"Услышал хлопков: {self.claps}")
+            self.heard.setText(tr("Услышал хлопков: {0}", self.claps))
             return
         self.peaks.append(peak)
         if len(self.peaks) < self.CLAPS:
-            self.heard.setText(f"Хлопайте с паузой около секунды: {len(self.peaks)} из {self.CLAPS}")
+            self.heard.setText(tr("Хлопайте с паузой около секунды: {0} из {1}", len(self.peaks), self.CLAPS))
             return
         # с запасом: самый тихий из хлопков должен проходить уверенно
         limit = round(min(max(min(self.peaks) * 0.6, 0.05), 0.6) * 100)
         self.peaks = None
         self.threshold.setValue(limit)
         self._apply_threshold(limit)
-        self.heard.setText("Готово! Хлопните ещё раз, чтобы проверить.")
+        self.heard.setText(tr("Готово! Хлопните ещё раз, чтобы проверить."))
 
     def _save(self):
         if self.keys.currentText() == self.help_keys.currentText():
-            self.error.setText("Для камеры и шпаргалки нужны разные клавиши.")
+            self.error.setText(tr("Для камеры и шпаргалки нужны разные клавиши."))
             return
         self.accept()
 
@@ -710,7 +717,8 @@ class SettingsDialog(QDialog):
 
     def values(self):
         index = self.camera.currentIndex()
-        return {"clap_peak": self.threshold.value() / 100,
+        return {"language": self.language.currentData(),
+                "clap_peak": self.threshold.value() / 100,
                 "double_clap": self.double.isChecked(),
                 "camera": index,
                 "camera_name": self.names[index] if self.names else "",
@@ -727,35 +735,35 @@ class CheatSheet(QDialog):
 
     def __init__(self, parent, commands):
         super().__init__(parent)
-        self.setWindowTitle("Шпаргалка")
+        self.setWindowTitle(tr("Шпаргалка"))
         self.setMinimumWidth(680)
         self.plates = {}
         body = QVBoxLayout()
         body.setContentsMargins(20, 14, 20, 8)
         for command in commands:
-            plate = CommandPlate(command, actions.describe(command["action"]))
+            plate = CommandPlate(command, actions.describe(command["action"]), title_of(command))
             plate.right_pad = 24
             self.plates[command["id"]] = plate
             body.addWidget(plate)
         if not commands:
-            body.addWidget(label("Включённых жестов пока нет."))
+            body.addWidget(label(tr("Включённых жестов пока нет.")))
         body.addStretch()
         content = QWidget(objectName="paper")
         content.setLayout(body)
         scroll = QScrollArea(widgetResizable=True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setWidget(content)
-        self.note = label("В тренировке жесты узнаются, но команды не выполняются.", "muted", wrap=True)
-        self.train = button("Потренироваться", lambda: None, "primary")
+        self.note = label(tr("В тренировке жесты узнаются, но команды не выполняются."), "muted", wrap=True)
+        self.train = button(tr("Потренироваться"), lambda: None, "primary")
         row = QHBoxLayout()
         row.setContentsMargins(20, 6, 20, 16)
         row.addWidget(self.note, 1)
         row.addWidget(self.train)
-        row.addWidget(button("Закрыть", self.reject))
+        row.addWidget(button(tr("Закрыть"), self.reject))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(DialogBanner("Шпаргалка", "cut-done", skin.PINK, 0.47))
+        layout.addWidget(DialogBanner(tr("Шпаргалка"), "cut-done", skin.PINK, 0.47))
         layout.addWidget(scroll, 1)
         layout.addLayout(row)
         free = self.screen().availableGeometry().height() - 60
@@ -765,10 +773,11 @@ class CheatSheet(QDialog):
 class MainWindow(QWidget):
     def __init__(self, camera=None, mic=None):
         super().__init__()
-        self.setWindowTitle(APP_NAME)
         self.setMinimumSize(1110, 620)
         self.resize(1200, 740)
         self.settings = store.load_settings()
+        lang.choose(self.settings["language"])
+        self.setWindowTitle(tr(APP_NAME))
         self.commands = store.load_commands()
         self.paused = False
         self.editing = False
@@ -829,9 +838,9 @@ class MainWindow(QWidget):
         self.help_hotkey.pressed.connect(self._toggle_sheet)
         for hotkey in (self.hotkey, self.help_hotkey):
             hotkey.busy.connect(lambda text: self._warn(
-                f"Клавиши {text} заняты другой программой. Выберите другие в настройках."))
+                tr("Клавиши {0} заняты другой программой. Выберите другие в настройках.", text)))
         self._apply_settings()
-        self._refresh()
+        self._translate()
         self._set_state("sleep")
 
     def start(self):
@@ -855,16 +864,18 @@ class MainWindow(QWidget):
         self.pause_button = button("", self._toggle_pause, None, 17)
         bar = QHBoxLayout()
         bar.setSpacing(0)
-        for b in (button("// Новый жест", self._add, "primary", 20), self.wake_button,
-                  self.pause_button, button("Шпаргалка", self._toggle_sheet, None, 17),
-                  button("Настройки", self._open_settings, None, 17)):
+        self.add_button = button("", self._add, "primary", 20)
+        self.sheet_button = button("", self._toggle_sheet, None, 17)
+        self.settings_button = button("", self._open_settings, None, 17)
+        for b in (self.add_button, self.wake_button, self.pause_button, self.sheet_button,
+                  self.settings_button):
             bar.addWidget(b, alignment=Qt.AlignBottom)
         bar.addStretch()
 
         # кнопки, которые нужны только иногда
-        self.undo_button = button("Вернуть", self._undo, "yellow")
-        self.retry_button = button("Повторить: микрофон", self._retry_mic, "yellow")
-        self.false_button = button("Сработало случайно", self._false_wake)
+        self.undo_button = button("", self._undo, "yellow")
+        self.retry_button = button("", self._retry_mic, "yellow")
+        self.false_button = button("", self._false_wake)
         extras = QHBoxLayout()
         for b in (self.undo_button, self.retry_button, self.false_button):
             b.hide()
@@ -930,35 +941,35 @@ class MainWindow(QWidget):
         """(заголовок, подсказка, герой, фон, цвет, значок в трее)"""
         state, key = self.camera_state, self.settings["hotkey"]
         if self.paused:
-            return ("Пауза", f"Камера и микрофон выключены. Разбудить: {key} или кнопка.", "reina-hush", "grey", skin.CYAN, "pause")
+            return (tr("Пауза"), tr("Камера и микрофон выключены. Разбудить: {0} или кнопка.", key), "reina-hush", "grey", skin.CYAN, "pause")
         if self.problem:
-            return "Сбой!", self.problem, "akira-tangle", "red", skin.CYAN, "fail"
+            return tr("Сбой!"), self.problem, "akira-tangle", "red", skin.CYAN, "fail"
         if self.done:
-            return "Есть!", self.done, "iris-win", "yellow", skin.PINK, "active"
+            return tr("Есть!"), self.done, "iris-win", "yellow", skin.PINK, "active"
         if self.note:
-            return "Понятно!", self.note, "iris-win", "yellow", skin.PINK, "wait"
+            return tr("Понятно!"), self.note, "iris-win", "yellow", skin.PINK, "wait"
         if state == "starting":
-            return ("Слышу!" if self.by_clap else "Включаю", "Включаю камеру.",
+            return (tr("Слышу!") if self.by_clap else tr("Включаю"), tr("Включаю камеру."),
                     "iris-clap", "yellow", skin.PINK, "active")
         if state == "active":
             if self.hint:
-                return "Не вижу!", self.hint, "reina-show", "pink", skin.YELLOW, "active"
+                return tr("Не вижу!"), self.hint, "reina-show", "pink", skin.YELLOW, "active"
             if self.next_pose:
                 command = self._command(self.next_pose[0])
                 step, count = self.next_pose[1] + 1, len(command["steps"])
-                return ("Дальше!", f"{command['name']}: поза {step} из {count}",
+                return (tr("Дальше!"), tr("{0}: поза {1} из {2}", title_of(command), step, count),
                         "reina-next", "pink", skin.YELLOW, "active")
-            return ("Покажи жест", "Тренировка: команды не выполняются." if self.training
-                    else "Камера выключится сама, когда жестов нет.",
+            return (tr("Покажи жест"), tr("Тренировка: команды не выполняются.") if self.training
+                    else tr("Камера выключится сама, когда жестов нет."),
                     "reina-show", "pink", skin.YELLOW, "active")
         if self.mic_error:
-            return ("Не слышу!", f"{self.mic_error}. Камеру можно включить кнопкой или {key}.",
+            return (tr("Не слышу!"), tr("{0}. Камеру можно включить кнопкой или {1}.", self.mic_error, key),
                     "akira-tangle", "red", skin.CYAN, "fail")
         if self.call:
-            return ("Не мешаю", f"{self.call} использует микрофон: хлопки не слушаю. "
-                    f"Камера включается через {key}.", "reina-hush", "grey", skin.CYAN, "pause")
-        clap = "Хлопните два раза подряд" if self.settings["double_clap"] else "Хлопните в ладоши"
-        return ("Жду хлопок", f"{clap} или нажмите {key}: камера включится.",
+            return (tr("Не мешаю"), tr("{0} использует микрофон: хлопки не слушаю. Камера включается "
+                                   "через {1}.", self.call, key), "reina-hush", "grey", skin.CYAN, "pause")
+        clap = tr("Хлопните два раза подряд") if self.settings["double_clap"] else tr("Хлопните в ладоши")
+        return (tr("Жду хлопок"), tr("{0} или нажмите {1}: камера включится.", clap, key),
                 "iris-listen", "night", skin.PINK, "wait")
 
     def _render_state(self):
@@ -967,7 +978,7 @@ class MainWindow(QWidget):
         self._set_scene(hero, tone)
         self.tv.set_mode("off" if self.paused else self.camera_state)
         self.tray.setIcon(self.icons[icon])
-        self.tray.setToolTip(f"{APP_NAME}: {title.lower()}")
+        self.tray.setToolTip(f"{tr(APP_NAME)}: {title.lower()}")
         self.false_button.setVisible(self.by_clap and self.camera_state != "starting")
         self.retry_button.setVisible(bool(self.mic_error) and not self.paused)
 
@@ -985,26 +996,26 @@ class MainWindow(QWidget):
             self.chip.vanish()
             self.cut_in.play(kind, text, ms=ms)
         else:
-            self.chip.tell({"wake": "Слышу!", "done": "Есть! "}[kind] + (text if kind == "done" else ""),
+            self.chip.tell({"wake": tr("Слышу!"), "done": tr("Есть! ")}[kind] + (text if kind == "done" else ""),
                            ms=ms)
 
     def _show_chip(self, status):
         """Плашка живёт ровно столько, сколько программа ждёт продолжения жеста."""
         options, passed, fill = [], None, 0.0
-        title = "Дальше?"
+        title = tr("Дальше?")
         lead = self._command(status["command"])
         if status["unclear"]:
-            title = "Кто управляет? Поднимите ладонь"
+            title = tr("Кто управляет? Поднимите ладонь")
         elif status["shown"]:
             for command_id, step in status["candidates"][:3]:
                 command = self._command(command_id)
                 if command:
-                    options.append((command["steps"][step], command["name"]))
+                    options.append((command["steps"][step], title_of(command)))
                     passed = passed or command["steps"][step - 1]
         elif (lead and len(lead["steps"]) == 1 and not is_palms(lead["steps"][0])
               and 0.4 <= status["progress"] < 1):
-            title, fill = "Держи!", status["progress"]
-            options = [(lead["steps"][0], lead["name"])]
+            title, fill = tr("Держи!"), status["progress"]
+            options = [(lead["steps"][0], title_of(lead))]
         elif status["hint"]:
             title = status["hint"]
         wanted = options or status["unclear"] or status["hint"]
@@ -1034,7 +1045,7 @@ class MainWindow(QWidget):
         passed = status["step"]
         following = ((command["id"], passed) if command and status["shown"]
                      and 0 < passed < len(command["steps"]) else None)
-        hint = "Поднимите ладонь: кто управляет?" if status["unclear"] else status["hint"]
+        hint = tr("Поднимите ладонь: кто управляет?") if status["unclear"] else status["hint"]
         if (following, hint) != (self.next_pose, self.hint):
             self.next_pose, self.hint = following, hint
             self._render_state()
@@ -1064,11 +1075,11 @@ class MainWindow(QWidget):
         self.tray = QSystemTrayIcon(self.icon, self)
         menu = QMenu(self)
         self.tray_actions = {}
-        for name, text, slot in (
-                ("open", "Открыть", self.show_window), ("camera", "", self._toggle_camera),
-                ("sheet", "Шпаргалка", self._toggle_sheet), ("pause", "", self._toggle_pause),
-                ("false", "Сработало случайно", self._false_wake), ("quit", "Выход", self.quit)):
-            self.tray_actions[name] = action = QAction(text, menu)
+        for name, slot in (
+                ("open", self.show_window), ("camera", self._toggle_camera),
+                ("sheet", self._toggle_sheet), ("pause", self._toggle_pause),
+                ("false", self._false_wake), ("quit", self.quit)):
+            self.tray_actions[name] = action = QAction(menu)
             action.triggered.connect(lambda _=False, slot=slot: slot())
             menu.addAction(action)
         self.tray.setContextMenu(menu)
@@ -1077,6 +1088,29 @@ class MainWindow(QWidget):
         self.tray.show()
 
     # --- список команд ---
+    def _translate(self):
+        """Подписи, которые не перерисовываются сами."""
+        self.setWindowTitle(tr(APP_NAME))
+        tray = self.tray_actions
+        for item, text in (
+                (self.add_button, "// " + tr("Новый жест")), (self.sheet_button, tr("Шпаргалка")),
+                (self.settings_button, tr("Настройки")),
+                (self.retry_button, tr("Повторить: микрофон")),
+                (self.false_button, tr("Сработало случайно")),
+                (tray["open"], tr("Открыть")), (tray["sheet"], tr("Шпаргалка")),
+                (tray["false"], tr("Сработало случайно")), (tray["quit"], tr("Выход"))):
+            item.setText(text)
+        for b in (self.add_button, self.sheet_button, self.settings_button, self.retry_button,
+                  self.false_button):
+            b.updateGeometry()
+        if self.mic_error:
+            self.mic_error = tr("Микрофон не работает")
+        if self.removed:
+            self._name_undo()
+        self.problem = self.done = self.note = self.hint = ""
+        self._refresh()
+        self._name_switches()
+
     def _refresh(self):
         clear(self.cards)
         self.plates = {}
@@ -1084,26 +1118,26 @@ class MainWindow(QWidget):
             self.plates[command["id"]] = plate = self._plate(command)
             self.cards.addWidget(plate)
         if not self.commands:
-            empty = label("Жестов пока нет. Нажмите «Новый жест», загрузите фото "
-                          "или снимите руку камерой и выберите действие.", wrap=True)
+            empty = label(tr("Жестов пока нет. Нажмите «Новый жест», загрузите фото или снимите "
+                             "руку камерой и выберите действие."), wrap=True)
             empty.setStyleSheet(f"color: {skin.WHITE}; font-size: 17px; font-weight: 600;"
                                 f"background: {skin.INK}; padding: 16px;")
             self.cards.addWidget(empty)
 
     def _plate(self, command):
-        plate = CommandPlate(command, actions.describe(command["action"]))
+        plate = CommandPlate(command, actions.describe(command["action"]), title_of(command))
         row = QHBoxLayout(plate)
         row.setContentsMargins(0, 0, 32, 8)
         row.setSpacing(6)
         row.addStretch()
-        toggle = Switch(f"Команда «{command['name']}» включена")
+        toggle = Switch(tr("Команда «{0}» включена", title_of(command)))
         toggle.setChecked(command["enabled"])
         toggle.toggled.connect(lambda on: (self._enable(command, on), plate.update()))
-        check = IconButton("help", "Не срабатывает? Проверить и переснять")
+        check = IconButton("help", tr("Не срабатывает? Проверить и переснять"))
         check.clicked.connect(lambda: self._edit(command, check=True))
-        edit = IconButton("edit", "Изменить команду")
+        edit = IconButton("edit", tr("Изменить команду"))
         edit.clicked.connect(lambda: self._edit(command))
-        remove = IconButton("delete", "Удалить команду")
+        remove = IconButton("delete", tr("Удалить команду"))
         remove.clicked.connect(lambda: self._delete(command))
         for w in (toggle, check, edit, remove):
             row.addWidget(w)
@@ -1114,7 +1148,7 @@ class MainWindow(QWidget):
         try:
             store.save_commands(self.commands)
         except OSError as e:
-            self._show_error(f"Не удалось сохранить команды: {e}")
+            self._show_error(tr("Не удалось сохранить команды: {0}", e))
         self.camera.set_commands(self.commands)
 
     def _enable(self, command, on):
@@ -1122,7 +1156,7 @@ class MainWindow(QWidget):
         self._commit()
         similar = on and conflict(command, [c for c in self.commands if c is not command])
         if similar:
-            self._warn(f"«{command['name']}» и «{similar[0]['name']}» легко перепутать: {similar[1]}.")
+            self._warn(tr("«{0}» и «{1}» легко перепутать: {2}.", title_of(command), title_of(similar[0]), similar[1]))
 
     def _run_editor(self, command=None, check=False):
         self._close_sheet()
@@ -1166,13 +1200,16 @@ class MainWindow(QWidget):
         """Без вопроса: удалённое можно вернуть кнопкой."""
         self.removed = (self.commands.index(command), command)
         self.commands.remove(command)
-        name = command["name"]
-        self.undo_button.setText("Вернуть «" + (name if len(name) <= 24 else name[:23] + "…") + "»")
-        self.undo_button.updateGeometry()
+        self._name_undo()
         self.undo_button.show()
         self.undo_timer.start()
         self._commit()
         self._refresh()
+
+    def _name_undo(self):
+        name = title_of(self.removed[1])
+        self.undo_button.setText(tr("Вернуть «{0}»", name if len(name) <= 24 else name[:23] + "…"))
+        self.undo_button.updateGeometry()
 
     def _undo(self):
         place, command = self.removed
@@ -1192,29 +1229,35 @@ class MainWindow(QWidget):
         if state == "starting":
             self.problem = self.done = self.note = ""
             if not self.editing:
-                self._say("wake", "Включаю камеру", ms=8000)     # до готовности камеры
+                self._say("wake", tr("Включаю камеру"), ms=8000)     # до готовности камеры
         elif self.cut_in.kind == "wake":
             self.cut_in.hide()
         if state == "active" and not self.editing and self._may_show():
-            self.chip.tell("Покажи жест", ms=1200)
+            self.chip.tell(tr("Покажи жест"), ms=1200)
         if state == "starting":
             self.saw_hand = False
         if state == "sleep":
             if self.by_clap and not self.editing and not self.done and self._may_show():
-                self.chip.tell("Не узнал жест" if self.saw_hand else "Не увидел руку", ms=2500)
+                self.chip.tell(tr("Не узнал жест") if self.saw_hand else tr("Не увидел руку"), ms=2500)
             else:
                 self.chip.fade()
         if state != "active":
             self.next_pose, self.hint = None, ""
             for plate in self.plates.values():
                 plate.set_tracking(0.0, 0)
-        self.wake_button.setText("Включить камеру" if state == "sleep" else "Выключить камеру")
+        self._name_switches()
+        self._render_state()
+
+    def _name_switches(self):
+        """Подписи кнопок камеры и паузы."""
+        self.wake_button.setText(tr("Включить камеру") if self.camera_state == "sleep" else tr("Выключить камеру"))
         self.wake_button.setEnabled(not self.paused)
-        self.pause_button.setText("Продолжить" if self.paused else "Пауза")
+        self.pause_button.setText(tr("Продолжить") if self.paused else tr("Пауза|кнопка"))
         self.tray_actions["camera"].setText(self.wake_button.text())
         self.tray_actions["camera"].setEnabled(not self.paused)
         self.tray_actions["pause"].setText(self.pause_button.text())
-        self._render_state()
+        self.wake_button.updateGeometry()
+        self.pause_button.updateGeometry()
 
     def _clapped(self):
         """Второй хлопок при включённой камере ничего не делает."""
@@ -1253,8 +1296,8 @@ class MainWindow(QWidget):
         peak = min(self.settings["clap_peak"] * 1.25, 0.8)
         self.settings["clap_peak"] = self.mic.detector.min_peak = peak
         self._save_settings()
-        self.note = ("Теперь хлопок нужен громче." if peak < 0.45 else
-                     "Хлопок уже нужен громкий. Если мешает шум, включите двойной хлопок в настройках.")
+        self.note = (tr("Теперь хлопок нужен громче.") if peak < 0.45 else
+                     tr("Хлопок уже нужен громкий. Если мешает шум, включите двойной хлопок в настройках."))
         self.done_timer.start(5000)
         self._render_state()
 
@@ -1262,9 +1305,8 @@ class MainWindow(QWidget):
     def _mic_result(self, error):
         error = error or ""
         if error and not self.mic_error:
-            self._say("fail", "Микрофон не работает. Камера включается кнопкой или "
-                      + self.settings["hotkey"], ms=3000)
-        self.mic_error = "Микрофон не работает" if error else ""
+            self._say("fail", tr("Микрофон не работает. Камера включается кнопкой или {0}", self.settings['hotkey']), ms=3000)
+        self.mic_error = tr("Микрофон не работает") if error else ""
         if error:
             logging.warning(error)
         self._render_state()
@@ -1330,10 +1372,10 @@ class MainWindow(QWidget):
         else:
             self.camera.sleep_now()
         if self.sheet:
-            self.sheet.train.setText("Закончить" if on else "Потренироваться")
+            self.sheet.train.setText(tr("Закончить") if on else tr("Потренироваться"))
             self.sheet.train.updateGeometry()
-            self.sheet.note.setText("Показывайте жесты: команды не выполняются." if on else
-                                    "В тренировке жесты узнаются, но команды не выполняются.")
+            self.sheet.note.setText(tr("Показывайте жесты: команды не выполняются.") if on else
+                                    tr("В тренировке жесты узнаются, но команды не выполняются."))
         self._render_state()
 
     def _show_frame(self, image):
@@ -1355,7 +1397,7 @@ class MainWindow(QWidget):
         if command is None or self.paused or self.editing or self.locked:
             return
         if self.training:
-            self.sheet.note.setText(f"Узнал: {command['name']}")
+            self.sheet.note.setText(tr("Узнал: {0}", title_of(command)))
             return
         self.problem = ""
         self.next_pose = None
@@ -1377,10 +1419,10 @@ class MainWindow(QWidget):
                     self.camera.sleep_now()     # на экране блокировки жесты не нужны
         except (OSError, ValueError) as e:
             logging.exception("command failed")
-            self._warn(f"«{command['name']}» не сработала: {e}")
+            self._warn(tr("«{0}» не сработала: {1}", title_of(command), e))
             self._say("fail", str(e), ms=3000)
             return
-        self.done = f"Закрыто: {closed}" if closed else command["name"]
+        self.done = tr("Закрыто: {0}", closed) if closed else title_of(command)
         self.done_timer.start(2200)
         self._render_state()
         if not screenshot and not (builtin and value == "lock"):
@@ -1400,6 +1442,9 @@ class MainWindow(QWidget):
         # словарь общий с потоком камеры, поэтому обновляем его на месте
         self.settings.update(dialog.values())
         self._apply_settings()
+        if self.settings["language"] != lang.current:
+            lang.choose(self.settings["language"])
+            self._translate()
         for hotkey, name in ((self.hotkey, "hotkey"), (self.help_hotkey, "help_hotkey")):
             if hotkey.text != self.settings[name]:
                 hotkey.shutdown()       # сначала освобождаем оба: их могли поменять местами
@@ -1413,13 +1458,13 @@ class MainWindow(QWidget):
             if dialog.autostart.isChecked() != store.autostart_enabled():
                 store.set_autostart(dialog.autostart.isChecked())
         except OSError as e:
-            self._show_error(f"Не удалось сохранить настройки: {e}")
+            self._show_error(tr("Не удалось сохранить настройки: {0}", e))
 
     def _save_settings(self):
         try:
             store.save_settings(self.settings)
         except OSError as e:
-            self._show_error(f"Не удалось сохранить настройки: {e}")
+            self._show_error(tr("Не удалось сохранить настройки: {0}", e))
 
     # --- окно ---
     def show_window(self):
@@ -1438,8 +1483,8 @@ class MainWindow(QWidget):
         if not self.settings.get("tray_hint_shown"):
             self.settings["tray_hint_shown"] = True
             store.save_settings(self.settings)
-            self.tray.showMessage(APP_NAME, "Программа работает в трее и ждёт хлопок. "
-                                  "Выйти можно через её значок.", self.icon)
+            self.tray.showMessage(tr(APP_NAME), tr("Программа работает в трее и ждёт хлопок. Выйти "
+                                                   "можно через её значок."), self.icon)
 
     def quit(self):
         self.quitting = True

@@ -119,7 +119,7 @@ def cameras():
             item, bag = ctypes.c_void_p(), ctypes.c_void_p()
             if _call(listing, 3, wintypes.ULONG(1), ctypes.pointer(item), ctypes.c_void_p()) != 0:
                 break
-            name = f"Камера {len(names) + 1}"
+            name = f"Camera {len(names) + 1}"
             bag_id = _Guid("{55272A00-42CB-11CE-8135-00AA004BB851}")
             if _call(item, 9, ctypes.c_void_p(), ctypes.c_void_p(), ctypes.pointer(bag_id),
                      ctypes.pointer(bag)) == 0:

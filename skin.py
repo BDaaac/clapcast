@@ -14,6 +14,7 @@ import store
 import system
 from hand import draw_hand
 from poses import is_palms
+from lang import tr
 
 ASSETS = store.APP_DIR / "assets"
 INK, PAPER, WHITE = "#08090d", "#f5f0e6", "#ffffff"
@@ -315,7 +316,7 @@ class Switch(QCheckBox):
     def __init__(self, name):
         super().__init__()
         self.setAccessibleName(name)
-        self.setToolTip("Включить или выключить команду")
+        self.setToolTip(tr("Включить или выключить команду"))
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedSize(76, 30)
 
@@ -333,7 +334,7 @@ class Switch(QCheckBox):
         p.setFont(display_font(13))
         p.setPen(QColor(WHITE if on else INK))
         p.drawText(body.adjusted(5, 0, -20, 0) if on else body.adjusted(20, 0, -5, 0),
-                   Qt.AlignCenter, "ВКЛ" if on else "ВЫКЛ")
+                   Qt.AlignCenter, tr("ВКЛ") if on else tr("ВЫКЛ"))
 
 
 @lru_cache(128)
@@ -380,9 +381,10 @@ class HandIcon(QWidget):
 class CommandPlate(QWidget):
     """Плита команды. Пока жест узнаётся, она заливается жёлтым."""
 
-    def __init__(self, command, what):
+    def __init__(self, command, what, name=None):
         super().__init__()
         self.command, self.what = command, what
+        self.name = name or command["name"]
         self.progress, self.step = 0.0, 0
         self.setFixedHeight(86)
         self.right_pad = 240     # место под переключатель и кнопки
@@ -426,13 +428,13 @@ class CommandPlate(QWidget):
             x += tile + 5
         x += 12
         width = body.right() - self.right_pad - x
-        name = self.command["name"].upper()
+        name = self.name.upper()
         font = fitted(name, 22, max(width, 1))
         if font.pixelSize() < 16:
             font = display_font(16)
         p.setPen(QColor(INK if on else "#4d473b"))
         p.setFont(font)
-        two = self.what != self.command["name"]
+        two = self.what != self.name
         p.drawText(QRectF(x, body.top() + (10 if two else 0), width + 4, 32 if two else body.height()),
                    Qt.AlignVCenter | Qt.AlignLeft, elided(font, name, width))
         if two:
@@ -541,8 +543,8 @@ class Television(QWidget):
         self.mode = mode
         if mode != "active":
             self.image = None
-        self.setAccessibleName({"sleep": "Микрофон слушает", "starting": "Камера включается",
-                                "active": "Изображение с камеры"}.get(mode, "Пауза"))
+        self.setAccessibleName({"sleep": tr("Микрофон слушает"), "starting": tr("Камера включается"),
+                                "active": tr("Изображение с камеры")}.get(mode, tr("Пауза")))
         self.update()
 
     def set_frame(self, image):
@@ -580,10 +582,10 @@ class Television(QWidget):
             p.drawImage(screen, self.image, QRectF((self.image.width() - w) / 2,
                                                    (self.image.height() - h) / 2, w, h))
             p.fillRect(QRectF(screen.left(), screen.top(), screen.width(), 30), QColor(0, 0, 0, 120))
-            self._text(p, 24, 32, "CH 02  КАМЕРА", 20)
+            self._text(p, 24, 32, "CH 02  " + tr("КАМЕРА"), 20)
         elif self.mode == "sleep":
             self._text(p, 24, 40, "CH 01", 20, TV_RED)
-            self._text(p, 24, 72, "МИКРОФОН", 34)
+            self._text(p, 24, 72, tr("МИКРОФОН"), 34)
             base, top, step = screen.bottom() - 22, 74, (screen.width() - 32) / 40
             p.setPen(Qt.NoPen)
             for i, v in enumerate(self.levels):
@@ -595,8 +597,8 @@ class Television(QWidget):
             p.setPen(QPen(QColor(255, 255, 255, 130), 1, Qt.DashLine))
             p.drawLine(QPointF(24, y), QPointF(screen.right() - 16, y))
         else:
-            title, note = (("НАСТРОЙКА", "камера включается") if self.mode != "off"
-                           else ("ПАУЗА", "хлопки не слушаю"))
+            title, note = ((tr("НАСТРОЙКА"), tr("камера включается")) if self.mode != "off"
+                           else (tr("ПАУЗА"), tr("хлопки не слушаю")))
             self._text(p, 24, 40, "CH 00", 20, TV_RED)
             self._text(p, 24, 112, title, 46)
             self._text(p, 24, 140, note, 20)
@@ -748,9 +750,9 @@ class CutIn(Overlay):
             (bw / 2 - 12, 48), (-bw / 2 - 8, 52), (-bw / 2 + 6, 16), (-bw / 2 - 12, 20))])
         polygon(p, slab.translated(8, 9), INK)
         polygon(p, slab, color, INK, 5)
-        p.setFont(fitted(shout, 74, bw - 46))
+        p.setFont(fitted(tr(shout), 74, bw - 46))
         p.setPen(QColor(ink))
-        p.drawText(QRectF(-bw / 2, -50, bw, 100), Qt.AlignCenter, shout)
+        p.drawText(QRectF(-bw / 2, -50, bw, 100), Qt.AlignCenter, tr(shout))
         p.restore()
         # что происходит: подпись под полосой
         font = fitted(self.text, 23, w - 120)

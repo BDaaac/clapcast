@@ -5,6 +5,7 @@ import re
 from ctypes import wintypes
 
 import system
+from lang import LANGUAGES, tr
 
 # (группа, [(id, название, сочетание клавиш)])
 GROUPS = [
@@ -100,8 +101,8 @@ def _send(events):
         for vk, scan, flags in events])
     sent = ctypes.windll.user32.SendInput(len(events), array, ctypes.sizeof(_Input))
     if sent != len(events):
-        raise OSError("Windows не приняла нажатие клавиш. Возможно, активное окно "
-                      "запущено от имени администратора.")
+        raise OSError(tr("Windows не приняла нажатие клавиш. Возможно, активное окно запущено от "
+                         "имени администратора."))
 
 
 def key_codes(combo):
@@ -110,7 +111,7 @@ def key_codes(combo):
     try:
         return [MODIFIERS[m] for m in mods] + [KEYS[key]]
     except KeyError as e:
-        raise ValueError(f"Неизвестная клавиша: {e.args[0]}") from None
+        raise ValueError(tr("Неизвестная клавиша: {0}", e.args[0])) from None
 
 
 def press(combo):
@@ -168,33 +169,42 @@ def _closable_window():
     # на рабочем столе Alt+F4 предложил бы выключить компьютер
     if not hwnd or system.window_class(hwnd) in (
             "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
-        raise ValueError("нет открытого окна, которое можно закрыть")
+        raise ValueError(tr("нет открытого окна, которое можно закрыть"))
     pid = wintypes.DWORD()
     user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
     if pid.value == os.getpid():
-        raise ValueError("впереди сама программа жестов, её этим жестом не закрываю")
+        raise ValueError(tr("впереди сама программа жестов, её этим жестом не закрываю"))
     return system.program_title(foreground_program())
 
 
-def describe(action):
+def describe(action, code=None):
+    """Что делает команда. code: язык, по умолчанию выбранный."""
     kind, value = action["type"], action["value"]
     if kind == "builtin":
-        return BUILTIN[value][0]
+        return tr(BUILTIN[value][0], code=code)
     if kind == "open":
         name = value if "://" in value else os.path.basename(value.rstrip("\\/")) or value
-        return f"Открыть {name}"
+        return tr("Открыть {0}", name, code=code)
     if kind == "keys":
-        return f"Нажать {value}"
-    return "Напечатать «" + (value if len(value) <= 30 else value[:30] + "…") + "»"
+        return tr("Нажать {0}", value, code=code)
+    return tr("Напечатать «{0}»", value if len(value) <= 30 else value[:30] + "…", code=code)
+
+
+def title(command):
+    """Название для показа. Имя, которое придумала программа, переводится, имя пользователя нет."""
+    name, action = command["name"], command.get("action")
+    if action and name in [describe(action, code) for code in LANGUAGES]:
+        return describe(action)
+    return name
 
 
 def validate(action):
     """Текст ошибки или None."""
     kind, value = action["type"], action["value"]
     if kind == "open" and not value.strip():
-        return "Укажите программу, файл или сайт."
+        return tr("Укажите программу, файл или сайт.")
     if kind == "text" and not value:
-        return "Введите текст, который нужно печатать."
+        return tr("Введите текст, который нужно печатать.")
     return None
 
 
@@ -216,10 +226,10 @@ def perform(action):
         type_text(value)
     elif value == "close_all_tabs" and foreground_program() not in BROWSERS:
         # в редакторах и других программах то же сочетание закрыло бы их окно
-        raise ValueError("сначала откройте окно браузера")
+        raise ValueError(tr("сначала откройте окно браузера"))
     elif value == "lock":
         if not ctypes.windll.user32.LockWorkStation():
-            raise OSError("Windows не дала заблокировать экран")
+            raise OSError(tr("Windows не дала заблокировать экран"))
     else:
         for _ in range(VOLUME_STEPS if value in ("volume_up", "volume_down") else 1):
             press(BUILTIN[value][1])

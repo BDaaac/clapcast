@@ -18,6 +18,7 @@ from body import BodyWatcher
 from owner import Owner, find_faces, make_faces
 from poses import BONES, IDLE, Matcher, build_step, detect_all, make_hands, quality
 from system import cameras, device_user, fast_cameras, pick_camera
+from lang import tr
 
 CLAP_RATIO = 6.0
 RECORD_SEC = 1.2
@@ -132,7 +133,7 @@ class Microphone(QObject):
             self.stream.start()
         except (sd.PortAudioError, ValueError) as e:
             self.stop()
-            return f"Микрофон не работает: {e}"
+            return tr("Микрофон не работает: {0}", e)
         self.heard = time.monotonic()
         return None
 
@@ -143,7 +144,7 @@ class Microphone(QObject):
             sd._terminate()
             sd._initialize()
         except sd.PortAudioError as e:
-            return f"Микрофон не работает: {e}"
+            return tr("Микрофон не работает: {0}", e)
         return self.start()
 
     def alive(self):
@@ -258,7 +259,7 @@ class Camera(QThread):
                 try:
                     self._session()
                 except Exception as e:  # поток должен пережить любой сбой камеры
-                    self.failed.emit(f"Сбой камеры: {e}")
+                    self.failed.emit(tr("Сбой камеры: {0}", e))
                 self._awake = self._capture = False
                 self.latest = None
                 gc.collect()
@@ -297,8 +298,8 @@ class Camera(QThread):
             cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
         if cap.isOpened():
             if lost:
-                self.notice.emit(f"Камера «{self.settings.get('camera_name') or index + 1}» не найдена, "
-                                 "включаю другую. Выбрать можно в настройках.")
+                self.notice.emit(tr("Камера «{0}» не найдена, включаю другую. Выбрать можно в "
+                                    "настройках.", self.settings.get('camera_name') or index + 1))
             if slow:
                 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
                 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
@@ -325,8 +326,8 @@ class Camera(QThread):
     def _why_closed():
         user = device_user("webcam")
         if user:
-            return f"Камера занята: {user}. Закончите звонок или закройте программу."
-        return "Камера не открылась. Проверьте, что она подключена и не занята другой программой."
+            return tr("Камера занята: {0}. Закончите звонок или закройте программу.", user)
+        return tr("Камера не открылась. Проверьте, что она подключена и не занята другой программой.")
 
     def _watch(self, cap, one, two, faces):
         grabber = None
@@ -343,7 +344,7 @@ class Camera(QThread):
                 now = time.monotonic()
                 if image is None:
                     self.failed.emit(self._why_closed() if device_user("webcam")
-                                     else "Камера не отдаёт изображение.")
+                                     else tr("Камера не отдаёт изображение."))
                     return
                 if not started:
                     started = True
@@ -376,11 +377,11 @@ class Camera(QThread):
                     blind_since = now
                 hint = ""
                 if now - blind_since > HINT_SEC:
-                    hint = ("Мало света: руку плохо видно" if pose is None and bright < DARK
-                            else "Рука далеко, подвиньтесь ближе" if problem == "far"
-                            else "Покажите кисть целиком" if problem == "edge" else "")
+                    hint = (tr("Мало света: руку плохо видно") if pose is None and bright < DARK
+                            else tr("Рука далеко, подвиньтесь ближе") if problem == "far"
+                            else tr("Покажите кисть целиком") if problem == "edge" else "")
                 if pair and active.palms.waits_apart(now):
-                    hint = "Сначала разведите ладони"
+                    hint = tr("Сначала разведите ладони")
                 body = None
                 if pair and not owner.unclear:
                     body = self._body.look(view, now)

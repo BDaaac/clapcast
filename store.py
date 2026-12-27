@@ -7,6 +7,8 @@ import time
 import winreg
 from pathlib import Path
 
+from lang import tr
+
 FROZEN = getattr(sys, "frozen", False)      # запущены из .exe
 APP_DIR = Path(sys._MEIPASS if FROZEN else __file__).resolve()
 APP_DIR = APP_DIR if FROZEN else APP_DIR.parent
@@ -15,6 +17,7 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_NAME = "GestureControl"
 
 DEFAULTS = {
+    "language": "",      # ru | en, пусто: как в Windows
     "camera": 0,
     "clap_peak": 0.20,   # громкость хлопка 0..1
     "sleep_after": 30,   # секунд без руки до выключения камеры
@@ -72,7 +75,7 @@ def _last_good_commands():
             commands = _read(path)
         except (OSError, ValueError):
             continue
-        notices.append("Файл с жестами был повреждён, взял последнюю копию.")
+        notices.append(tr("Файл с жестами был повреждён, взял последнюю копию."))
         return commands
     return _read(APP_DIR / "default_commands.json")
 

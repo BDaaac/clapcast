@@ -2,6 +2,7 @@
 import json
 import sys
 import traceback
+from lang import tr
 
 
 def run(report):
@@ -43,18 +44,18 @@ def run(report):
         for make in (poses.make_hands, lambda: poses.make_hands(count=2), owner.make_faces):
             with make() as model:
                 model.process(blank)
-        return "модели рук и лица загружены"
+        return tr("модели рук и лица загружены")
 
     def sound():
         import sounddevice as sd
-        return f"устройств звука {len(sd.query_devices())}"
+        return tr("устройств звука {0}", len(sd.query_devices()))
 
     def pictures():
         import skin
         from PySide6.QtGui import QPixmap
         files = sorted(skin.ASSETS.glob("*.webp"))
         assert files and not any(QPixmap(str(f)).isNull() for f in files)
-        return f"картинок {len(files)}"
+        return tr("картинок {0}", len(files))
 
     def devices():
         import system
