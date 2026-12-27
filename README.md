@@ -1,4 +1,4 @@
-<p align="right"><b>English</b> · <a href="README.ru.md">Русский</a></p>
+<p align="right"><a name="lang"><img src="docs/images/en/lang-en.webp" width="150" alt="English"></a><a href="README.ru.md"><img src="docs/images/en/lang-ru.webp" width="150" alt="Русский"></a></p>
 
 <a name="top"><img src="docs/images/en/hero.webp" width="100%" alt="Animation. Iris waits for a clap. CLAP! Heard you, the camera is on. A palm turns into a fist and all windows minimize. Done!"></a>
 
@@ -12,36 +12,34 @@ No cloud, no account, no gloves required.
 
 You don't have to install anything yet. This page can hear you too. Sort of.
 
+<div><sub><sup><sub><sup><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp>
 <details>
 <summary><a name="clap"><img src="docs/images/en/clap.webp" width="94%" alt="Clap here to wake the camera"></a></summary>
-<br>
-<p align="center"><a name="awake"><img src="docs/images/en/awake.webp" width="88%" alt="Heard you! Camera is on"></a></p>
-
-**Your move. Pick a sign:**
-
+<a name="awake"><img src="docs/images/en/awake.webp" width="88%" alt="Heard you! Camera is on"></a>
+<a name="n-pick"><img src="docs/images/en/note-pick.webp" width="94%" alt="Your move. Pick a sign:"></a>
 <details name="sign">
 <summary><a name="s1"><img src="docs/images/en/sign-minimize.webp" width="94%" alt="Palm, then fist: minimize all windows"></a></summary>
 <a name="r1"><img src="docs/images/en/cast-minimize.webp" width="100%" alt="The palm closes into a fist and every window drops into the taskbar"></a>
-<br>The boss-is-coming classic. This one is set up out of the box.
+<a name="n-minimize"><img src="docs/images/en/note-minimize.webp" width="94%" alt="The boss-is-coming classic. This one is set up out of the box."></a>
 </details>
 <details name="sign">
 <summary><a name="s2"><img src="docs/images/en/sign-shot.webp" width="94%" alt="Peace sign: screenshot an area"></a></summary>
 <a name="r2"><img src="docs/images/en/cast-shot.webp" width="100%" alt="A selection frame opens and a screenshot is taken"></a>
-<br>In the real app Windows opens its snipping tool and you choose the area.
+<a name="n-shot"><img src="docs/images/en/note-shot.webp" width="94%" alt="In the real app Windows opens its snipping tool and you choose the area."></a>
 </details>
 <details name="sign">
 <summary><a name="s3"><img src="docs/images/en/sign-lock.webp" width="94%" alt="Palms together: lock the computer"></a></summary>
 <a name="r3"><img src="docs/images/en/cast-lock.webp" width="100%" alt="The screen locks"></a>
-<br>Open both palms, bring them together, walk away.
+<a name="n-lock"><img src="docs/images/en/note-lock.webp" width="94%" alt="Open both palms, bring them together, walk away."></a>
 </details>
 <details name="sign">
 <summary><a name="s4"><img src="docs/images/en/sign-miss.webp" width="94%" alt="One finger: close all tabs, but no browser is open"></a></summary>
 <a name="r4"><img src="docs/images/en/cast-miss.webp" width="100%" alt="Akira panics: Missed! Open a browser window first"></a>
-<br>In another app the same shortcut could close the whole window. So Akira panics, and nothing gets closed.
+<a name="n-miss"><img src="docs/images/en/note-miss.webp" width="94%" alt="Elsewhere that could close the whole window. So Akira panics, and nothing gets closed."></a>
 </details>
-
-After a command the camera waits 10 seconds for another sign, then turns itself off.
+<a name="n-after"><img src="docs/images/en/note-after.webp" width="94%" alt="After a command the camera waits 10 seconds for another sign, then turns itself off."></a>
 </details>
+</samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></sup></sub></sup></sub></div>
 
 <a name="t-crew"><img src="docs/images/en/title-crew.webp" width="100%" alt="Meet the cast"></a>
 
@@ -98,9 +96,7 @@ cd clapcast
 
 The first launch installs the libraries by itself. Then clap.
 
-<details>
-<summary><b>Build a standalone .exe</b></summary>
-<br>
+### Build a standalone .exe
 
 Launch `run.bat` once first, then:
 
@@ -109,11 +105,8 @@ Launch `run.bat` once first, then:
 ```
 
 The program appears in `%USERPROFILE%\Gestures-build\Gestures`. It takes about 320 MB and doesn't need Python. The file isn't signed, so Windows may show a SmartScreen warning.
-</details>
 
-<details>
-<summary><b>Run the tests</b></summary>
-<br>
+### Run the tests
 
 ```powershell
 & "$env:USERPROFILE\.venvs\gesture-control\Scripts\python.exe" -m pip install pytest
@@ -122,7 +115,6 @@ The program appears in `%USERPROFILE%\Gestures-build\Gestures`. It takes about 3
 ```powershell
 & "$env:USERPROFILE\.venvs\gesture-control\Scripts\python.exe" -m pytest -q
 ```
-</details>
 
 <a name="t-honest"><img src="docs/images/en/title-honest.webp" width="100%" alt="The fine print"></a>
 

@@ -1,4 +1,4 @@
-<p align="right"><a href="README.md">English</a> · <b>Русский</b></p>
+<p align="right"><a href="README.md"><img src="docs/images/ru/lang-en.webp" width="150" alt="English"></a><a name="lang"><img src="docs/images/ru/lang-ru.webp" width="150" alt="Русский"></a></p>
 
 <a name="top"><img src="docs/images/ru/hero.webp" width="100%" alt="Анимация. Ирис ждёт хлопок. ХЛОП! Слышу, включаю камеру. Ладонь сжимается в кулак, и все окна сворачиваются. Есть!"></a>
 
@@ -12,36 +12,34 @@ Clapcast сидит в трее с выключенной камерой и жд
 
 Устанавливать пока ничего не надо. Эта страница тоже тебя слышит. Ну, почти.
 
+<div><sub><sup><sub><sup><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp>
 <details>
 <summary><a name="clap"><img src="docs/images/ru/clap.webp" width="94%" alt="Хлопни здесь, и камера проснётся"></a></summary>
-<br>
-<p align="center"><a name="awake"><img src="docs/images/ru/awake.webp" width="88%" alt="Слышу! Включаю камеру"></a></p>
-
-**Твой ход. Выбирай жест:**
-
+<a name="awake"><img src="docs/images/ru/awake.webp" width="88%" alt="Слышу! Включаю камеру"></a>
+<a name="n-pick"><img src="docs/images/ru/note-pick.webp" width="94%" alt="Твой ход. Выбирай жест:"></a>
 <details name="sign">
 <summary><a name="s1"><img src="docs/images/ru/sign-minimize.webp" width="94%" alt="Ладонь, потом кулак: свернуть все окна"></a></summary>
 <a name="r1"><img src="docs/images/ru/cast-minimize.webp" width="100%" alt="Ладонь сжимается в кулак, и все окна уходят в панель задач"></a>
-<br>Классика на случай «начальник идёт». Этот жест настроен сразу.
+<a name="n-minimize"><img src="docs/images/ru/note-minimize.webp" width="94%" alt="Классика на случай «начальник идёт». Этот жест настроен сразу."></a>
 </details>
 <details name="sign">
 <summary><a name="s2"><img src="docs/images/ru/sign-shot.webp" width="94%" alt="Знак V: скриншот области"></a></summary>
 <a name="r2"><img src="docs/images/ru/cast-shot.webp" width="100%" alt="Появляется рамка выделения, и делается скриншот"></a>
-<br>В самой программе откроются «Ножницы» Windows, и область ты выберешь сам.
+<a name="n-shot"><img src="docs/images/ru/note-shot.webp" width="94%" alt="В самой программе откроются «Ножницы» Windows, и область ты выберешь сам."></a>
 </details>
 <details name="sign">
 <summary><a name="s3"><img src="docs/images/ru/sign-lock.webp" width="94%" alt="Ладони вместе: заблокировать компьютер"></a></summary>
 <a name="r3"><img src="docs/images/ru/cast-lock.webp" width="100%" alt="Экран блокируется"></a>
-<br>Раскрыл ладони, сложил, ушёл за чаем.
+<a name="n-lock"><img src="docs/images/ru/note-lock.webp" width="94%" alt="Раскрыл ладони, сложил, ушёл за чаем."></a>
 </details>
 <details name="sign">
 <summary><a name="s4"><img src="docs/images/ru/sign-miss.webp" width="94%" alt="Один палец: закрыть все вкладки, но браузер не открыт"></a></summary>
 <a name="r4"><img src="docs/images/ru/cast-miss.webp" width="100%" alt="Акира паникует: Мимо! Сначала откройте окно браузера"></a>
-<br>В другой программе то же сочетание клавиш могло бы закрыть всё окно. Поэтому Акира паникует, а закрывать ничего не даёт.
+<a name="n-miss"><img src="docs/images/ru/note-miss.webp" width="94%" alt="В другой программе это закрыло бы всё окно. Акира паникует, но ничего не трогает."></a>
 </details>
-
-После команды камера ещё 10 секунд ждёт следующий жест, потом выключается сама.
+<a name="n-after"><img src="docs/images/ru/note-after.webp" width="94%" alt="После команды камера ещё 10 секунд ждёт следующий жест, потом выключается сама."></a>
 </details>
+</samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></sup></sub></sup></sub></div>
 
 <a name="t-crew"><img src="docs/images/ru/title-crew.webp" width="100%" alt="Действующие лица"></a>
 
@@ -96,9 +94,7 @@ cd clapcast
 
 При первом запуске библиотеки поставятся сами. Потом хлопай.
 
-<details>
-<summary><b>Собрать отдельный .exe</b></summary>
-<br>
+### Собрать отдельный .exe
 
 Сначала один раз запусти `run.bat`, потом:
 
@@ -107,11 +103,8 @@ cd clapcast
 ```
 
 Программа появится в `%USERPROFILE%\Gestures-build\Gestures`. Она занимает около 320 МБ, и Python ей не нужен. Подписи у файла нет, поэтому Windows может показать предупреждение SmartScreen.
-</details>
 
-<details>
-<summary><b>Запустить тесты</b></summary>
-<br>
+### Запустить тесты
 
 ```powershell
 & "$env:USERPROFILE\.venvs\gesture-control\Scripts\python.exe" -m pip install pytest
@@ -120,7 +113,6 @@ cd clapcast
 ```powershell
 & "$env:USERPROFILE\.venvs\gesture-control\Scripts\python.exe" -m pytest -q
 ```
-</details>
 
 <a name="t-honest"><img src="docs/images/ru/title-honest.webp" width="100%" alt="Честно о минусах"></a>
 

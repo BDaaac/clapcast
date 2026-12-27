@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from PIL import Image
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QPolygonF, QRegion
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QPolygonF, QRegion
 from PySide6.QtWidgets import QApplication
 
 import skin
@@ -60,6 +60,26 @@ TEXT = {
                    "app": "КАК ВЫГЛЯДИТ НА ДЕЛЕ", "run": "УСТАНОВКА", "honest": "ЧЕСТНО О МИНУСАХ"},
         "crew": {"iris": ("ИРИС", "СЛЫШИТ ХЛОПОК"), "reina": ("РЕЙНА", "ЧИТАЕТ ЖЕСТЫ"),
                  "akira": ("АКИРА", "ПАНИКУЕТ ЗА ТЕБЯ")},
+    },
+}
+
+
+NOTES = {
+    "en": {
+        "pick": 'Your move. Pick a sign:',
+        "minimize": 'The boss-is-coming classic. This one is set up out of the box.',
+        "shot": 'In the real app Windows opens its snipping tool and you choose the area.',
+        "lock": 'Open both palms, bring them together, walk away.',
+        "miss": 'Elsewhere that could close the whole window. So Akira panics, and nothing gets closed.',
+        "after": 'After a command the camera waits 10 seconds for another sign, then turns itself off.',
+    },
+    "ru": {
+        "pick": 'Твой ход. Выбирай жест:',
+        "minimize": 'Классика на случай «начальник идёт». Этот жест настроен сразу.',
+        "shot": 'В самой программе откроются «Ножницы» Windows, и область ты выберешь сам.',
+        "lock": 'Раскрыл ладони, сложил, ушёл за чаем.',
+        "miss": 'В другой программе это закрыло бы всё окно. Акира паникует, но ничего не трогает.',
+        "after": 'После команды камера ещё 10 секунд ждёт следующий жест, потом выключается сама.',
     },
 }
 
@@ -460,6 +480,38 @@ def title(tr, kind, path):
     still(image, path)
 
 
+def note(text, path, loud=False):
+    """Подпись картинкой: текст внутри раскрывающихся блоков на странице сжат вместе с треугольником."""
+    image, p = canvas(1130, 78)
+    skin.polygon(p, poly((14, 6), (1126, 2), (1116, 72), (4, 76)), YELLOW if loud else "#17142a", None)
+    if loud:
+        label(p, text, 40, 57, 50, INK, None, 1040)
+    else:
+        font = QFont("Segoe UI")
+        font.setWeight(QFont.DemiBold)
+        size = 32
+        font.setPixelSize(size)
+        while QFontMetricsF(font).horizontalAdvance(text) > 1050:
+            size -= 1
+            font.setPixelSize(size)
+        p.setFont(font)
+        p.setPen(QColor(PAPER))
+        p.drawText(QRectF(36, 2, 1060, 72), Qt.AlignVCenter | Qt.AlignLeft, text)
+    p.end()
+    still(image, path)
+
+
+def language(text, active, path):
+    """Половинка переключателя языка."""
+    image, p = canvas(330, 92)
+    shape = poly((26, 8), (322, 8), (302, 80), (6, 80))
+    skin.polygon(p, shape.translated(6, 7), INK, None)
+    skin.polygon(p, shape, PINK if active else "#241d47", INK, 5)
+    label(p, text, 164, 62, 48, WHITE if active else "#b9b3cf", INK if active else None, 250, center=True)
+    p.end()
+    still(image, path)
+
+
 def crew(tr, who, path):
     art, a, b, color = {"iris": ("iris-clap", "#5a4512", "#7a6020", YELLOW), "reina": ("reina-show", "#12333a", "#1b4b54", CYAN),
                         "akira": ("akira-tangle", "#3a0f11", "#5a181a", "#d44545")}[who]
@@ -501,6 +553,10 @@ def main():
             result(tr, kind, folder / f"cast-{kind}.webp")
         for kind in tr["titles"]:
             title(tr, kind, folder / f"title-{kind}.webp")
+        for kind, text in NOTES[lang].items():
+            note(text, folder / f"note-{kind}.webp", kind == "pick")
+        for code, text in (("en", "ENGLISH"), ("ru", "РУССКИЙ")):
+            language(text, code == lang, folder / f"lang-{code}.webp")
         for who in tr["crew"]:
             crew(tr, who, folder / f"crew-{who}.webp")
         image, p = canvas(1130, 390)
