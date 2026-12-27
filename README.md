@@ -8,6 +8,8 @@ Clapcast sits in your tray with the camera off and listens for one thing: a clap
 
 No cloud, no account, no gloves required.
 
+**[⬇ Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · first version, free, no install
+
 <a name="t-try"><img src="docs/images/en/title-try.webp" width="100%" alt="Try it right here"></a>
 
 You don't have to install anything yet. This page can hear you too. Sort of.
@@ -80,7 +82,17 @@ Real screens from the app. The interface speaks English and Russian: it starts i
 
 <a name="t-run"><img src="docs/images/en/title-run.webp" width="100%" alt="Install"></a>
 
-You need Windows, a webcam, a microphone and [Python 3.12](https://www.python.org/downloads/).
+**[Download Clapcast for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)**. You need a webcam and a microphone, and nothing to install.
+
+1. Unzip the archive.
+2. Open the `clapcast` folder and run `Clapcast.exe`.
+3. Clap.
+
+Unpacked it takes about 320 MB. The file isn't signed, so Windows may show a blue SmartScreen window. If you trust it, choose **More info**, then **Run anyway**. If you'd rather not, run it from source.
+
+### Run from source
+
+You need [Python 3.12](https://www.python.org/downloads/). The first launch installs the libraries by itself.
 
 ```powershell
 git clone https://github.com/BDaaac/clapcast.git
@@ -94,8 +106,6 @@ cd clapcast
 .\run.bat
 ```
 
-The first launch installs the libraries by itself. Then clap.
-
 ### Build a standalone .exe
 
 Launch `run.bat` once first, then:
@@ -104,7 +114,7 @@ Launch `run.bat` once first, then:
 .\build.bat
 ```
 
-The program appears in `%USERPROFILE%\Gestures-build\Gestures`. It takes about 320 MB and doesn't need Python. The file isn't signed, so Windows may show a SmartScreen warning.
+The program appears in `%USERPROFILE%\Gestures-build\Gestures`.
 
 ### Run the tests
 

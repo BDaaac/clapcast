@@ -8,6 +8,8 @@ Clapcast сидит в трее с выключенной камерой и жд
 
 Без облака, без регистрации, перчатки не обязательны.
 
+**[⬇ Скачать для Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · первая версия, бесплатно, без установки
+
 <a name="t-try"><img src="docs/images/ru/title-try.webp" width="100%" alt="Попробуй прямо здесь"></a>
 
 Устанавливать пока ничего не надо. Эта страница тоже тебя слышит. Ну, почти.
@@ -80,7 +82,17 @@ Clapcast сидит в трее с выключенной камерой и жд
 
 <a name="t-run"><img src="docs/images/ru/title-run.webp" width="100%" alt="Установка"></a>
 
-Нужны Windows, веб-камера, микрофон и [Python 3.12](https://www.python.org/downloads/).
+**[Скачать Clapcast для Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)**. Нужны веб-камера и микрофон, ставить ничего не надо.
+
+1. Распакуй архив.
+2. Открой папку `clapcast` и запусти `Clapcast.exe`.
+3. Хлопай.
+
+После распаковки программа занимает около 320 МБ. Подписи у файла нет, поэтому Windows может показать синее окно SmartScreen. Если доверяешь, нажми **Подробнее**, потом **Выполнить в любом случае**. Если нет, запускай из исходников.
+
+### Запустить из исходников
+
+Нужен [Python 3.12](https://www.python.org/downloads/). При первом запуске библиотеки поставятся сами.
 
 ```powershell
 git clone https://github.com/BDaaac/clapcast.git
@@ -94,8 +106,6 @@ cd clapcast
 .\run.bat
 ```
 
-При первом запуске библиотеки поставятся сами. Потом хлопай.
-
 ### Собрать отдельный .exe
 
 Сначала один раз запусти `run.bat`, потом:
@@ -104,7 +114,7 @@ cd clapcast
 .\build.bat
 ```
 
-Программа появится в `%USERPROFILE%\Gestures-build\Gestures`. Она занимает около 320 МБ, и Python ей не нужен. Подписи у файла нет, поэтому Windows может показать предупреждение SmartScreen.
+Программа появится в `%USERPROFILE%\Gestures-build\Gestures`.
 
 ### Запустить тесты
 
