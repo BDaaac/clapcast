@@ -1,61 +1,88 @@
-# CLAPCAST
+<p align="right"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
-![Ирис слышит хлопок](docs/images/hero.jpg)
+<a name="top"><img src="docs/images/en/hero.webp" width="100%" alt="Animation. Iris waits for a clap. CLAP! Heard you, the camera is on. A palm turns into a fist and all windows minimize. Done!"></a>
 
-**Хлопни, покажи жест, и Windows выполнит команду.** Программа сидит в трее с выключенной камерой и ждёт хлопка. Жесты и команды для них ты настраиваешь сам.
+**Clap. Show a sign. Windows obeys.**
 
-*Clap to wake the webcam, show a hand sign, run a Windows command. Everything runs locally. The interface is in Russian.*
+Clapcast sits in your tray with the camera off and listens for one thing: a clap. Then it wakes the webcam, reads your hand, runs the command you picked for that sign, and goes back to sleep.
 
-![Windows 11](https://img.shields.io/badge/Windows-11-cf2468?style=flat-square) ![Python 3.12](https://img.shields.io/badge/Python-3.12-eebf45?style=flat-square) ![MediaPipe](https://img.shields.io/badge/MediaPipe-0.10.21-58b9c9?style=flat-square) ![PySide6](https://img.shields.io/badge/PySide6-Qt-2b1f4d?style=flat-square)
+No cloud, no account, no gloves required.
 
-## Как это работает
+<a name="t-try"><img src="docs/images/en/title-try.webp" width="100%" alt="Try it right here"></a>
 
-1. **Хлопок.** Микрофон слышит его, и примерно через секунду включается камера.
-2. **Жест.** Например, ладонь, потом кулак.
-3. **Команда.** Окна свернулись, трек переключился, экран заблокировался.
-4. **Сон.** Через 10 секунд после команды камера гаснет сама.
+You don't have to install anything yet. This page can hear you too. Sort of.
+
+<details>
+<summary><a name="clap"><img src="docs/images/en/clap.webp" width="94%" alt="Clap here to wake the camera"></a></summary>
+<br>
+<p align="center"><a name="awake"><img src="docs/images/en/awake.webp" width="88%" alt="Heard you! Camera is on"></a></p>
+
+**Your move. Pick a sign:**
+
+<details name="sign">
+<summary><a name="s1"><img src="docs/images/en/sign-minimize.webp" width="94%" alt="Palm, then fist: minimize all windows"></a></summary>
+<a name="r1"><img src="docs/images/en/cast-minimize.webp" width="100%" alt="The palm closes into a fist and every window drops into the taskbar"></a>
+<br>The boss-is-coming classic. This one is set up out of the box.
+</details>
+<details name="sign">
+<summary><a name="s2"><img src="docs/images/en/sign-shot.webp" width="94%" alt="Peace sign: screenshot an area"></a></summary>
+<a name="r2"><img src="docs/images/en/cast-shot.webp" width="100%" alt="A selection frame opens and a screenshot is taken"></a>
+<br>In the real app Windows opens its snipping tool and you choose the area.
+</details>
+<details name="sign">
+<summary><a name="s3"><img src="docs/images/en/sign-lock.webp" width="94%" alt="Palms together: lock the computer"></a></summary>
+<a name="r3"><img src="docs/images/en/cast-lock.webp" width="100%" alt="The screen locks"></a>
+<br>Open both palms, bring them together, walk away.
+</details>
+<details name="sign">
+<summary><a name="s4"><img src="docs/images/en/sign-miss.webp" width="94%" alt="One finger: close all tabs, but no browser is open"></a></summary>
+<a name="r4"><img src="docs/images/en/cast-miss.webp" width="100%" alt="Akira panics: Missed! Open a browser window first"></a>
+<br>In another app the same shortcut could close the whole window. So Akira panics, and nothing gets closed.
+</details>
+
+After a command the camera waits 10 seconds for another sign, then turns itself off.
+</details>
+
+<a name="t-crew"><img src="docs/images/en/title-crew.webp" width="100%" alt="Meet the cast"></a>
+
+<p align="center">
+<a name="iris"><img src="docs/images/en/crew-iris.webp" width="32%" alt="Iris hears the clap"></a>
+<a name="reina"><img src="docs/images/en/crew-reina.webp" width="32%" alt="Reina reads your hands"></a>
+<a name="akira"><img src="docs/images/en/crew-akira.webp" width="32%" alt="Akira panics for you"></a>
+</p>
+
+- **Iris is the microphone.** She tells a clap from speech, typing and music by its sound: sharp, short, noisy and alone. Code: [`clap.py`](clap.py)
+- **Reina is the camera.** She compares 21 points of your hand with the signs you saved, and keeps track of you when other people are in the frame. Code: [`poses.py`](poses.py), [`owner.py`](owner.py), [`body.py`](body.py)
+- **Akira is the error handler.** Camera busy? No window to close? He says exactly what went wrong. He is not calm about it. Code: [`engine.py`](engine.py), [`actions.py`](actions.py)
+
+<a name="t-spells"><img src="docs/images/en/title-spells.webp" width="100%" alt="What you can cast"></a>
+
+Film a pose with the camera or load a photo, chain several poses if you like, and bind them to any of these:
 
 | | |
 |---|---|
-| ![Программа ждёт хлопок](docs/images/wait.jpg) | ![Камера включена, программа ждёт жест](docs/images/active.jpg) |
-| ![Команда выполнена](docs/images/done.jpg) | ![Программа на паузе](docs/images/pause.jpg) |
+| **Windows** | minimize all, close, maximize, snap to a side, switch window or desktop |
+| **Browser** | close, reopen, open, switch or refresh a tab, close all tabs |
+| **Media** | play or pause, next and previous track, volume, mute |
+| **System** | screenshot, lock, voice typing, Explorer, next and previous slide |
+| **Clapcast itself** | sleep until the next clap, or pause and mute the microphone too |
+| **Your own** | open a site, file or program, press a shortcut, type a text |
 
-| Состояние | Микрофон | Камера | Что делать |
-|---|---|---|---|
-| **Жду хлопок** | слушает | выключена | хлопнуть или нажать `Ctrl+Alt+G` |
-| **Покажи жест** | слушает | включена | показать жест |
-| **Пауза** | выключен | выключена | нажать «Продолжить» или `Ctrl+Alt+G` |
+`Ctrl+Alt+G` wakes the camera without a clap, for libraries and sleeping roommates. `Ctrl+Alt+H` shows all your signs.
 
-На паузе программа не слышит хлопков. Крестик прячет окно в трей, а закрыть программу совсем можно через меню значка.
+<a name="t-app"><img src="docs/images/en/title-app.webp" width="100%" alt="The real thing"></a>
 
-## Что умеет
-
-- **Свои жесты.** Сними позу на камеру или загрузи фото. Жест может состоять из одной позы или из нескольких по порядку. Перед сохранением его можно попробовать.
-- **Ладони вместе.** Готовый жест для двух рук: разведи открытые ладони и сложи.
-- **Баннеры.** Герои сообщают, что программа услышала хлопок, выполнила команду или не смогла. Баннеры можно сделать тише и скрыть с демонстрации экрана.
-- **Шпаргалка и тренировка.** `Ctrl+Alt+H` показывает все жесты. В тренировке они узнаются, но команды не выполняются.
-- **Защита от случайностей.** Есть настройка громкости по трём хлопкам, запуск только двойным хлопком и режим «Не мешать во время звонков».
-
-<p align="center"><img src="docs/images/cutins.jpg" width="620" alt="Баннеры «Слышу!», «Есть!» и «Мимо!»"></p>
-
-### Команды
-
-| Группа | Что можно назначить |
-|---|---|
-| Окна | свернуть все, закрыть, развернуть, прижать к краю, переключить окно или рабочий стол |
-| Браузер | закрыть, вернуть, открыть, переключить или обновить вкладку, закрыть все вкладки |
-| Музыка и видео | пауза, следующий и предыдущий трек, громкость, звук |
-| Экран и система | скриншот, блокировка, голосовой ввод, Проводник, листание слайдов |
-| Сама программа | уснуть до следующего хлопка, поставить на паузу |
-| Своё | открыть сайт, файл или программу, нажать сочетание клавиш, напечатать текст |
+Real screens from the app. Its interface is in Russian for now.
 
 | | |
 |---|---|
-| ![Редактор жеста](docs/images/editor.jpg) | ![Настройки](docs/images/settings.jpg) |
+| ![Waiting for a clap: microphone on, camera off](docs/images/wait.jpg) | ![Show a sign: camera on](docs/images/active.jpg) |
+| ![Command done](docs/images/done.jpg) | ![Paused: microphone and camera both off](docs/images/pause.jpg) |
+| ![Sign editor](docs/images/editor.jpg) | ![Settings](docs/images/settings.jpg) |
 
-## Запуск
+<a name="t-run"><img src="docs/images/en/title-run.webp" width="100%" alt="Install"></a>
 
-Нужны Windows, веб-камера, микрофон и [Python 3.12](https://www.python.org/downloads/). Разработка и проверка шли на Windows 11.
+You need Windows, a webcam, a microphone and [Python 3.12](https://www.python.org/downloads/).
 
 ```powershell
 git clone https://github.com/BDaaac/clapcast.git
@@ -69,54 +96,24 @@ cd clapcast
 .\run.bat
 ```
 
-При первом запуске `run.bat` сам поставит библиотеки в `%USERPROFILE%\.venvs\gesture-control`.
+The first launch installs the libraries by itself. Then clap.
 
-### Собрать .exe
+<details>
+<summary><b>Build a standalone .exe</b></summary>
+<br>
 
-Сначала один раз запусти `run.bat`, потом:
+Launch `run.bat` once first, then:
 
 ```powershell
 .\build.bat
 ```
 
-Программа появится в `%USERPROFILE%\Gestures-build\Gestures`. Папка занимает около 320 МБ, Python для запуска не нужен. Подписи у файла нет, поэтому Windows может показать предупреждение SmartScreen.
+The program appears in `%USERPROFILE%\Gestures-build\Gestures`. It takes about 320 MB and doesn't need Python. The file isn't signed, so Windows may show a SmartScreen warning.
+</details>
 
-## Приватность
-
-- Камера включается только после хлопка, по клавишам или кнопкой в программе.
-- Кадры и звук обрабатываются на компьютере, никуда не отправляются и не сохраняются.
-- Жесты, настройки и журнал лежат в `%USERPROFILE%\.gesture-control`. От жеста хранятся координаты точек руки, а не фото.
-
-## Сколько ест
-
-Замеры на одном ноутбуке:
-
-| | Память | Процессор |
-|---|---|---|
-| Ждёт хлопка | около 140 МБ | около 0,1 % |
-| Камера включена | около 450 МБ | не замерял отдельно |
-
-## Что пока не идеально
-
-- Надёжность жестов в ежедневной работе ещё проверяется. Похожие жесты программа может путать.
-- Хлопок поверх громкой музыки проверен только на смоделированном звуке: услышаны 33 из 40.
-- На других компьютерах программа не проверялась.
-- Если активное окно запущено от имени администратора, Windows может не принять нажатия.
-
-## Как устроено
-
-| Файл | За что отвечает |
-|---|---|
-| `clap.py` | отличает хлопок от музыки и стука |
-| `poses.py` | сравнивает точки руки с сохранёнными жестами |
-| `body.py` | видит сложенные ладони по позе тела, когда модель рук их теряет |
-| `owner.py` | решает, за кем следить, если в кадре несколько человек |
-| `engine.py` | камера, микрофон и смена состояний |
-| `actions.py` | команды Windows |
-| `app.py`, `skin.py`, `hand.py` | окно, баннеры и рисунки |
-| `selfcheck.py` | самопроверка: модели, звук, рисунки, камеры |
-
-Тесты, после первого запуска `run.bat`:
+<details>
+<summary><b>Run the tests</b></summary>
+<br>
 
 ```powershell
 & "$env:USERPROFILE\.venvs\gesture-control\Scripts\python.exe" -m pip install pytest
@@ -125,7 +122,17 @@ cd clapcast
 ```powershell
 & "$env:USERPROFILE\.venvs\gesture-control\Scripts\python.exe" -m pytest -q
 ```
+</details>
 
-## Благодарности
+<a name="t-honest"><img src="docs/images/en/title-honest.webp" width="100%" alt="The fine print"></a>
 
-Распознавание рук, лица и тела: [MediaPipe](https://github.com/google-ai-edge/mediapipe). Шрифт экрана: [Handjet](https://fonts.google.com/specimen/Handjet), SIL Open Font License. Рисунки героев созданы с помощью нейросети.
+**What happens to the video?** It stays on your computer and is never saved or sent. For each sign the app keeps the coordinates of hand points, not a photo. Your signs, settings and log live in `%USERPROFILE%\.gesture-control`.
+
+**Is it heavy?** While waiting for a clap it used about 140 MB of memory and 0.1% CPU on my laptop. With the camera on, about 450 MB.
+
+**What does Akira still worry about?**
+- Similar signs can be confused, and reliability in daily use is still being tested.
+- Clapping over loud music was tested only on simulated sound: 33 claps out of 40 were heard.
+- It has run on one Windows 11 laptop so far. If you try it on yours, [tell me how it went](https://github.com/BDaaac/clapcast/issues).
+
+<sub>Hand, face and body tracking: <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>. Screen font: <a href="https://fonts.google.com/specimen/Handjet">Handjet</a>, SIL Open Font License. The characters were drawn with an AI image model. The page graphics are rendered by the app's own drawing code: <a href="docs/make_art.py">make_art.py</a>.</sub>
