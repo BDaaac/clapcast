@@ -280,7 +280,8 @@ class PalmsTogether:
     BODY_WRISTS = 0.85 # запястья при сложенных ладонях чуть шире пальцев
     BODY_APART = 0.65  # пальцы врозь
     BODY_UP = 0.08     # пальцы смотрят вверх, а не лежат на столе
-    BODY_SEC = 0.35    # столько ладони остаются сложенными
+    BODY_SEC = 0.6     # столько ладони остаются сложенными
+    SPREAD_SEC = 3.0   # за столько до этого руки должны быть подняты и разведены
     BODY_GAP_SEC = 0.25   # один неудачный кадр не обрывает жест
     REARM_SEC = 0.5    # руки убраны: жест снова готов
 
@@ -289,8 +290,8 @@ class PalmsTogether:
         self.clap_until = float("-inf")
         self.seen_at = float("-inf")    # когда руки последний раз были вместе
         self.body_time = None       # какой ответ модели тела уже учтён
-        self.body_ready = False     # руки уже видели не сложенными
-        self.early = None           # с какого времени сложены, хотя ещё не расходились
+        self.spread_at = float("-inf")     # когда руки последний раз были подняты и разведены
+        self.early = None           # с какого времени сложены, хотя не расходились
         self.reset()
 
     def reset(self):
@@ -301,6 +302,10 @@ class PalmsTogether:
         self.progress = 0.0
         self.body_count = 0
         self.body_since = self.body_seen = 0.0
+
+    def spread(self, now):
+        """Руки недавно развели. Без этого телефон в руках или руки у подбородка похожи на жест."""
+        return now - self.spread_at < self.SPREAD_SEC
 
     @property
     def busy(self):
@@ -319,7 +324,7 @@ class PalmsTogether:
                 and hands["up"] > self.BODY_UP):
             if not self.armed:
                 self.seen_at = now
-            if not self.body_ready:     # руки ещё не разошлись после хлопка
+            if not self.body_count and not self.spread(now):
                 self.early = self.early or now
                 return False
             if not self.body_count:
@@ -327,15 +332,17 @@ class PalmsTogether:
             self.body_count += 1
             self.body_seen = now
             return self.body_count >= 4 and now - self.body_since >= self.BODY_SEC
-        if separate or (hands is not None and hands.get("fingers", 9) > self.BODY_APART):
-            self.body_ready, self.early = True, None
+        self.early = None
+        # пропавшие из кадра или лежащие на столе кисти разведёнными не считаем
+        if hands and hands["fingers"] > self.BODY_APART and hands["up"] > self.BODY_UP:
+            self.spread_at = now
         if now - self.body_seen > self.BODY_GAP_SEC:
             self.body_count = 0
         return False
 
     def waits_apart(self, now):
         """Ладони сложены сразу после хлопка: подсказываем, что их нужно развести."""
-        return self.armed and self.early is not None and now - self.early > 0.7
+        return self.armed and self.early is not None and now - self.early > 1.5
 
     def heard_clap(self, now):
         self.clap_until = now + self.CLAP_SEC
@@ -375,6 +382,8 @@ class PalmsTogether:
 
     def update(self, hands, now, body=None):
         together, direct, gap = self._together(hands)
+        if gap is not None and gap > self.APART:
+            self.spread_at = now
         if self._body(body, len(hands) > 1 and not together) and self.armed:
             return self._fire(now)
         if gap is not None:
@@ -394,7 +403,7 @@ class PalmsTogether:
         widest = max((g for _, g in self.gaps), default=0.0)
         closed = (together and widest > self.APART
                   and widest - self.last[2] > self.CLOSING)
-        if not (closed or direct):
+        if not (closed or (direct and (self.count or self.spread(now)))):
             self.count, self.progress = 0, 0.0
             if not self.gaps and not hands:
                 self.last = None
@@ -410,7 +419,7 @@ class PalmsTogether:
 
     def _fire(self, now):
         self.reset()
-        self.armed = self.body_ready = False
+        self.armed, self.spread_at = False, float("-inf")
         self.seen_at = now
         return True
 
@@ -448,7 +457,7 @@ class Matcher:
         for track in self.tracks:
             track.reset()
         self.palms.reset()
-        self.palms.body_ready, self.palms.early = False, None
+        self.palms.spread_at, self.palms.early = float("-inf"), None
         self.status, self.before, self.wrong_since = IDLE, None, None
 
     def _is_calm(self, pose, now):

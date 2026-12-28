@@ -608,7 +608,7 @@ class SettingsDialog(QDialog):
         self.tune = button(tr("Хлопните 3 раза"), self._calibrate, "yellow")
         self.heard = label(tr("Нажмите кнопку и хлопните как обычно: громкость подберу сам."),
                            "muted", wrap=True)
-        self.double = QCheckBox(tr("Включать камеру только двойным хлопком"))
+        self.double = QCheckBox(tr("Включать и выключать камеру двойным хлопком"))
         self.double.setChecked(settings["double_clap"])
 
         self.language = QComboBox()
@@ -832,6 +832,7 @@ class MainWindow(QWidget):
         self.camera.tracking.connect(self._tracking)
         self.mic.clap.connect(self._clapped)
         self.mic.hit.connect(lambda peak: self.camera.note_clap())
+        self.mic.sound.connect(lambda text: logging.getLogger("journal").info("sound %s", text))
         self.mic.level.connect(
             lambda value: self.tv.set_level(value, self.mic.detector.min_peak))
         self.hotkey = Hotkey(self.settings["hotkey"])
@@ -962,7 +963,8 @@ class MainWindow(QWidget):
                 return (tr("Дальше!"), tr("{0}: поза {1} из {2}", title_of(command), step, count),
                         "reina-next", "pink", skin.YELLOW, "active")
             return (tr("Покажи жест"), tr("Тренировка: команды не выполняются.") if self.training
-                    else tr("Камера выключится сама, когда жестов нет."),
+                    else tr("Хлопните два раза, и камера выключится. Без жестов она выключится сама.")
+                    if self.settings["double_clap"] else tr("Камера выключится сама, когда жестов нет."),
                     "reina-show", "pink", skin.YELLOW, "active")
         if self.mic_error:
             return (tr("Не слышу!"), tr("{0}. Камеру можно включить кнопкой или {1}.", self.mic_error, key),
@@ -1285,8 +1287,14 @@ class MainWindow(QWidget):
         self.pause_button.updateGeometry()
 
     def _clapped(self):
-        """Второй хлопок при включённой камере только напоминает, что она уже смотрит."""
+        """Двойной хлопок включает и выключает камеру. Одиночный только включает: его легко спутать
+        со стуком, поэтому при включённой камере он лишь напоминает, что она уже смотрит."""
         if self.camera_state == "active" and not (self.paused or self.editing or self.locked):
+            if self.settings["double_clap"]:
+                if not self.training:
+                    self.by_clap = False
+                    self.camera.sleep_now()
+                return
             if self._may_show() and not self.chip.isVisible():
                 self.chip.tell(tr("Уже смотрю! Покажи жест"), ms=1500)
             return

@@ -185,10 +185,11 @@ def test_palms_fire_at_once_and_again():
     # руки убрали, вторая попытка без широко разведённых ладоней
     second = approach(1.3, .8, .3) + [merged] * 10
     assert play_hands(approach(4, 1) + [merged] * 10 + [[]] * 30 + second) == ["lock"] * 2
-    # камера заметила руки, только когда они уже сложены
+    # руки появились уже сложенными: это может быть телефон в руках или руки у подбородка
     left, right = pair(0.5)
     seen = [{**left, "side": "Left"}, {**right, "side": "Right"}]
-    assert play_hands([[]] * 20 + [seen] * 40) == ["lock"]
+    assert play_hands([[]] * 20 + [seen] * 40) == []
+    assert play_hands([pair(3)] * 5 + [[]] * 5 + [seen] * 40) == ["lock"]
     assert play_hands([[{**h, "side": "Left"} for h in seen]] * 40) == []
 
 
@@ -253,9 +254,12 @@ def test_palms_seen_by_body_model():
         return {"fingers": fingers, "wrists": fingers + 0.25, "up": up}
     apart, joined = hands(1.2), hands(0.15)
     assert len(body_run([(apart, 1), (joined, 2)])) == 1                  # держит: один раз
-    assert len(body_run([({}, 1), (joined, .6)])) == 1                  # поднял уже сложенными
-    assert len(body_run([(apart, 1), (joined, .6), (apart, 1), (joined, .6)])) == 2
-    assert len(body_run([(apart, 1), (joined, .25), (None, .1), (joined, .3)])) == 1
+    assert body_run([({}, 1), (joined, 3)]) == []                         # поднял уже сложенными
+    assert body_run([(hands(1.2, -0.1), 1), (joined, 3)]) == []           # печатал и подпёр подбородок
+    assert body_run([(apart, 1), ({}, 4), (joined, 3)]) == []             # развёл давно
+    assert body_run([(apart, 1), (joined, .45), (apart, 1)]) == []        # руки сошлись мимоходом
+    assert len(body_run([(apart, 1), (joined, .8), (apart, 1), (joined, .8)])) == 2
+    assert len(body_run([(apart, 1), (joined, .4), (None, .1), (joined, .5)])) == 1
     assert body_run([(None, .5), (joined, 3)]) == []                      # камера ещё тёмная
     assert body_run([(joined, 3)]) == []                                  # остались после хлопка
     assert body_run([(apart, .3), (joined, .17)] * 6) == []               # аплодирует
@@ -547,7 +551,13 @@ def test_double_clap():
         return sum(d.process(x[i:i + N]) for i in range(0, len(x) - N + 1, N))
     assert count(clap_sound(1)) == 0
     assert count(clap_sound(0.8) + clap_sound(1.15)) == 1
+    assert count(clap_sound(0.8) + clap_sound(1.0)) == 1                  # быстрый
+    dry = clap_sound(0.8) * np.where(T < 0.81, 1, 0.12)                   # один из двух сухой
+    assert count(dry) == 0 and count(dry + clap_sound(1.1)) == 1
+    assert count(dry + np.roll(dry, round(0.3 * RATE))) == 0              # оба сухие: щелчки
     assert count(clap_sound(0.3) + clap_sound(1.5)) == 0
+    assert count(clap_sound(0.8) + 0.15 * clap_sound(1.15)) == 0          # удары разной силы
+    assert count(sum(clap_sound(0.3 + 0.25 * i) for i in range(6))) == 0  # стучат подряд
 
 
 def test_clap_over_music():

@@ -114,6 +114,7 @@ class Microphone(QObject):
     clap = Signal()             # пора включать камеру
     hit = Signal(float)         # услышан один хлопок, его громкость
     level = Signal(float)
+    sound = Signal(str)         # разбор громкого звука цифрами, для журнала
     SILENT_SEC = 3.0            # столько без звука: микрофон отвалился
 
     def __init__(self):
@@ -166,6 +167,8 @@ class Microphone(QObject):
         wake = self.detector.process(block)
         if self.detector.hit:
             self.hit.emit(self.detector.last_peak)
+        if self.detector.report:
+            self.sound.emit(self.detector.report)
         if wake:
             self.clap.emit()
         self.peak = max(self.peak, float(abs(block).max()))
@@ -404,7 +407,7 @@ class Camera(QThread):
                         journal.info("hands %d gap %s body %s armed %d ready %d", len(hands),
                                      round(palms.last[2], 2) if palms.last else "-",
                                      {k: round(v, 2) for k, v in body[1].items()}
-                                     if body and body[1] else "-", palms.armed, palms.body_ready)
+                                     if body and body[1] else "-", palms.armed, palms.spread(now))
                 limit = self.settings["sleep_after"]
                 left = 1.0 if held else min(1 - (now - last_known) / limit,
                                             (LIMIT_SEC - (now - last_command)) / limit)

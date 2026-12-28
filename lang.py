@@ -56,6 +56,8 @@ EN = {
     "{0} использует микрофон: хлопки не слушаю. Камера включается через {1}.":
         "{0} is using the microphone, so I'm ignoring claps. Use {1} to turn the camera on.",
     "Хлопните два раза подряд": "Clap twice",
+    "Хлопните два раза, и камера выключится. Без жестов она выключится сама.":
+        "Clap twice to turn the camera off. With no signs it turns off by itself.",
     "Хлопните в ладоши": "Clap your hands",
     "Жду хлопок": "Clap for me",
     "{0} или нажмите {1}: камера включится.": "{0} or press {1} to turn the camera on.",
@@ -249,7 +251,7 @@ EN = {
     "Хлопните 3 раза": "Clap 3 times",
     "Нажмите кнопку и хлопните как обычно: громкость подберу сам.":
         "Click the button and clap as you normally do. I'll set the threshold for you.",
-    "Включать камеру только двойным хлопком": "Only a double clap turns the camera on",
+    "Включать и выключать камеру двойным хлопком": "Turn the camera on and off with a double clap",
     "Основная": "Main",
     "Вторая": "Second",
     "Третья": "Third",
