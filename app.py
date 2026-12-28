@@ -25,8 +25,8 @@ from engine import HOTKEYS, Camera, Hotkey, Microphone
 from lang import tr
 from poses import conflict, is_palms, pose_from_file, same_pose
 from skin import (
-    MUTED, Backdrop, Chip, CommandPlate, CutIn, DialogBanner, HandIcon, Headline, IconButton,
-    SlantButton, Switch, Television, apply_style)
+    MUTED, Backdrop, Chip, CommandPlate, CutIn, DialogBanner, Guard, HandIcon, Headline,
+    IconButton, SlantButton, Switch, Television, apply_style)
 
 APP_NAME = "Жесты"
 SERVER = "gesture-control-app"
@@ -802,6 +802,8 @@ class MainWindow(QWidget):
         self.backdrop = Backdrop()
         self.cut_in = CutIn()
         self.chip = Chip()
+        self.guard = Guard()
+        self.guard_checked = 0.0    # когда её обновляли; в будущем: пока не показывать
         self.hero, self.tone, self.hero_t = "iris-listen", "night", 1.0
         self.entrance = QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=240)
         self.entrance.setEasingCurve(QEasingCurve.OutCubic)
@@ -855,7 +857,7 @@ class MainWindow(QWidget):
     def _apply_settings(self):
         self.mic.detector.min_peak = self.settings["clap_peak"]
         self.mic.detector.double = self.settings["double_clap"]
-        self.cut_in.private = self.chip.private = self.settings["hide_from_share"]
+        self.cut_in.private = self.chip.private = self.guard.private = self.settings["hide_from_share"]
 
     def _build(self):
         self.headline = Headline()
@@ -1029,6 +1031,22 @@ class MainWindow(QWidget):
         if status["wrong"]:
             self.chip.shake()
 
+    def _show_guard(self, left=None):
+        """Рэйна в углу: смотрит камера или программа спит."""
+        if self.editing or self.settings["banners"] == "errors" or system.full_screen():
+            self.guard.hide()
+        elif self.paused:
+            self.guard.sleep(tr("Пауза"), tr("Хлопки не слышу"), pause=True)
+        elif self.camera_state == "starting":
+            self.guard.wake(tr("Просыпаюсь"))
+        elif self.camera_state == "active":
+            self.guard.watch(tr("Смотрю"), 1.0 if left is None else left)
+        elif self.mic_error or self.call:
+            self.guard.sleep(tr("Сплю"), tr("Разбудить: {0}", self.settings["hotkey"]))
+        else:
+            self.guard.sleep(tr("Сплю"), tr("Хлопните два раза, и я проснусь") if self.settings["double_clap"]
+                           else tr("Хлопните, и я проснусь"))
+
     def _command(self, command_id):
         return next((c for c in self.commands if c["id"] == command_id), None)
 
@@ -1036,6 +1054,10 @@ class MainWindow(QWidget):
         if self.editing or self.paused:
             return
         self.saw_hand = self.saw_hand or status["pose"] is not None
+        now = time.monotonic()
+        if self.camera_state == "active" and now - self.guard_checked > 0.3:
+            self.guard_checked = now
+            self._show_guard(status.get("left"))
         plates = list(self.plates.items()) + (list(self.sheet.plates.items()) if self.sheet else [])
         for command_id, plate in plates:
             mine = command_id == status["command"]
@@ -1161,6 +1183,7 @@ class MainWindow(QWidget):
     def _run_editor(self, command=None, check=False):
         self._close_sheet()
         self.chip.vanish()
+        self.guard.hide()
         others = [c for c in self.commands if c is not command]
         self.editing = self.camera.suspended = True
         dialog = self.editor = CommandDialog(self, self.camera, others, command, check)
@@ -1225,7 +1248,9 @@ class MainWindow(QWidget):
 
     # --- состояние ---
     def _set_state(self, state):
-        self.camera_state = state
+        changed, self.camera_state = state != self.camera_state, state
+        if changed and not self.locked:
+            self._show_guard()
         if state == "starting":
             self.problem = self.done = self.note = ""
             if not self.editing:
@@ -1260,7 +1285,11 @@ class MainWindow(QWidget):
         self.pause_button.updateGeometry()
 
     def _clapped(self):
-        """Второй хлопок при включённой камере ничего не делает."""
+        """Второй хлопок при включённой камере только напоминает, что она уже смотрит."""
+        if self.camera_state == "active" and not (self.paused or self.editing or self.locked):
+            if self._may_show() and not self.chip.isVisible():
+                self.chip.tell(tr("Уже смотрю! Покажи жест"), ms=1500)
+            return
         if (self.paused or self.editing or self.locked or self.call
                 or self.camera_state != "sleep"):
             return
@@ -1287,6 +1316,7 @@ class MainWindow(QWidget):
             self.chip.vanish()
         else:
             self._mic_result(self.mic.start())
+        self._show_guard()
         self._set_state(self.camera_state)
 
     def _false_wake(self):
@@ -1407,6 +1437,9 @@ class MainWindow(QWidget):
         self.chip.vanish()
         if screenshot:
             self.cut_in.vanish()
+            if not self.guard.private:        # иначе она и так не попадёт на снимок
+                self.guard.vanish()
+                self.guard_checked = time.monotonic() + 5
         closed = None
         try:
             if command["action"] == {"type": "builtin", "value": "sleep"}:
@@ -1497,6 +1530,8 @@ class MainWindow(QWidget):
         self.tray.hide()
         self.cut_in.close()
         self.chip.close()
+        self.guard.cross.close()
+        self.guard.close()
         QApplication.quit()
 
 

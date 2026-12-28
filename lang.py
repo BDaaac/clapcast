@@ -235,6 +235,16 @@ EN = {
     "Открыть Проводник": "Open File Explorer",
     "Страница или слайд вперёд": "Next page or slide",
     "Страница или слайд назад": "Previous page or slide",
+    # Рэйна в углу экрана
+    "Просыпаюсь": "Waking up",
+    "Скрыть до следующего хлопка": "Hide until the next clap",
+    "Смотрю": "Watching",
+    "Сплю": "Asleep",
+    "Хлопки не слышу": "Not listening for claps",
+    "Хлопните, и я проснусь": "Clap to wake me",
+    "Хлопните два раза, и я проснусь": "Clap twice to wake me",
+    "Разбудить: {0}": "Wake me: {0}",
+    "Уже смотрю! Покажи жест": "Already watching! Show a sign",
     # настройки
     "Хлопните 3 раза": "Clap 3 times",
     "Нажмите кнопку и хлопните как обычно: громкость подберу сам.":

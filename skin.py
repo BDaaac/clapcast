@@ -4,7 +4,7 @@ import math
 import random
 from functools import lru_cache
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import (
     QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QPainter, QPainterPath,
     QPalette, QPen, QPixmap, QPolygonF, QRadialGradient)
@@ -641,6 +641,7 @@ class DialogBanner(QWidget):
 
 class Overlay(QWidget):
     """Окно поверх всех остальных. Не берёт фокус и пропускает мышь."""
+    CORNER = False      # в правом углу, а не посередине
 
     def __init__(self, width, height):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
@@ -658,8 +659,12 @@ class Overlay(QWidget):
         screen = next((s for s in screens
                        if (s.geometry().x(), s.geometry().y()) == corner), screens[0])
         area = screen.availableGeometry()
-        self.move(area.center().x() - self.width() // 2, area.bottom() - self.height() - 16)
+        x = area.right() - self.width() - 8 if self.CORNER else area.center().x() - self.width() // 2
+        self.move(x, area.bottom() - self.height() - 16)
         self.show()
+        self._protect()
+
+    def _protect(self):
         # 0x11: окно видно на экране, но не в захвате
         ctypes.windll.user32.SetWindowDisplayAffinity(
             ctypes.c_void_p(int(self.winId())), 0x11 if self.private else 0)
@@ -883,3 +888,209 @@ class Chip(Overlay):
             p.setPen(QColor(INK))
             p.drawText(QRectF(x, body.top(), width + 10, body.height()), Qt.AlignVCenter, name)
             x += width
+
+
+class Cross(Overlay):
+    """Крестик на карточке. Отдельное окно: мышь ловит только он, а не вся карточка."""
+    clicked = Signal()
+
+    def __init__(self):
+        super().__init__(36, 36)
+        self.setWindowFlag(Qt.WindowTransparentForInput, False)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip(tr("Скрыть до следующего хлопка"))
+
+    def place(self, x, y, private):
+        self.private = private
+        self.move(x, y)
+        self.show()
+        self.raise_()
+        self._protect()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.clicked.emit()
+
+    def enterEvent(self, event):
+        self.update()
+
+    def leaveEvent(self, event):
+        self.update()
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        polygon(p, slant(QRectF(3, 3, 30, 30), 5), PINK if self.underMouse() else INK, WHITE, 2)
+        p.setPen(QPen(QColor(WHITE), 3.5, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(13, 13), QPointF(23, 23))
+        p.drawLine(QPointF(23, 13), QPointF(13, 23))
+
+
+class Guard(Overlay):
+    """Рэйна в углу экрана: смотрит, пока включена камера, а когда программа засыпает, зевает и спит.
+
+    Движется, даже если анимация в Windows выключена: по ней видно, что происходит.
+    """
+    CORNER = True
+    SLEEP_MS = 4200         # столько видно «Сплю»
+
+    def __init__(self):
+        super().__init__(430, 190)
+        self.mode, self.title, self.hint = "", "", ""
+        self.left = 1.0         # доля времени до сна
+        self.lid = 0.0          # 0: спит, 0.5: зевает, 1: смотрит
+        self.t = 0.0            # ход сна
+        self.blink = QVariantAnimation(self)
+        self.blink.valueChanged.connect(self._move_lid)
+        self.dream = QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=self.SLEEP_MS)
+        self.dream.valueChanged.connect(self._dream)
+        self.dream.finished.connect(self.hide)
+        self.closed = False     # пользователь скрыл карточку: до следующего пробуждения
+        self.cross = Cross()
+        self.cross.clicked.connect(self._close_card)
+
+    def _close_card(self):
+        self.closed = True
+        self.hide()
+
+    def _move_lid(self, value):
+        self.lid = value
+        self.update()
+
+    def _dream(self, value):
+        self.t = value
+        self.setWindowOpacity(min(1.0, (1 - value) * 8))
+        self.update()
+
+    def _change(self, mode, title, hint, lid, ms):
+        """False, если это уже показано."""
+        if self.isVisible() and (mode, title, hint) == (self.mode, self.title, self.hint):
+            return False
+        if not self.isVisible():
+            self.lid = 1.0 if mode in ("sleep", "pause") else 0.0
+        self.mode, self.title, self.hint = mode, title, hint
+        self.dream.stop()
+        self.blink.stop()
+        self.t = 0.0
+        self.setWindowOpacity(1.0)
+        self.blink.setStartValue(float(self.lid))
+        self.blink.setEndValue(float(lid))
+        self.blink.setDuration(ms)
+        self.blink.start()
+        self.update()
+        self.appear()
+        if mode in ("wake", "watch"):
+            self.cross.place(self.x() + self.width() - 40, self.y() + 72, self.private)
+        else:
+            self.cross.hide()
+        return True
+
+    def wake(self, title):
+        self.left = 1.0
+        self.closed = False
+        self._change("wake", title, "", 0.5, 350)
+
+    def watch(self, title, left):
+        """left: доля времени, которая осталась до сна."""
+        if self.closed:
+            return
+        if not self._change("watch", title, "", 1.0, 220) and abs(left - self.left) < 0.01:
+            return
+        self.left = left
+        self.update()
+
+    def sleep(self, title, hint, pause=False):
+        if self._change("pause" if pause else "sleep", title, hint, 0.0, 1700):
+            self.dream.start()
+
+    def hide(self):
+        self.blink.stop()
+        self.dream.stop()
+        self.cross.hide()
+        super().hide()
+
+    def _frames(self):
+        """[(рисунок, непрозрачность)]: кадры сменяются быстро, зевок держится дольше."""
+        def fade(start):
+            return min(1.0, max(0.0, (self.lid - start) / 0.14))
+        yawn, awake = fade(0.14), fade(0.76)
+        if awake > 0:
+            return [("reina-yawn", 1.0), ("reina-awake", awake)][awake == 1:]
+        return [("reina-asleep", 1.0), ("reina-yawn", yawn)][yawn == 1:]
+
+    def _paint_hero(self, p, panel):
+        """Кадр с героиней в наклонной рамке."""
+        night = self.mode in ("sleep", "pause")
+        shape = slant(panel, 16)
+        polygon(p, slant(panel.translated(6, 7), 16), SKY_DEEP if night else PINK)
+        path = QPainterPath()
+        path.addPolygon(shape)
+        p.save()
+        p.setClipPath(path)
+        p.fillRect(panel.adjusted(-20, 0, 20, 0), QColor(SKY if night else YELLOW))
+        p.setPen(QPen(QColor(8, 9, 13, 40), 5))
+        for x in range(-160, 200, 15):
+            p.drawLine(QPointF(panel.left() + x, panel.bottom()), QPointF(panel.left() + x + 80, panel.top()))
+        p.translate(panel.center())
+        if night:                                   # ровно дышит во сне
+            calm = 1 - self.lid
+            p.rotate(-2 * calm)
+            p.translate(0, calm * (2 + 2 * math.sin(self.t * 13)))
+        side = panel.width() + 20
+        dots = round(side * self.devicePixelRatioF())
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        for name, opacity in self._frames():
+            small = art_scaled(name, dots, dots)
+            p.setOpacity(opacity)
+            p.drawPixmap(QRectF(-side / 2, -side / 2 + 3, side, side), small, QRectF(small.rect()))
+        p.restore()
+        if night:                                   # свет погас
+            p.save()
+            p.setClipPath(path)
+            p.fillRect(panel.adjusted(-20, 0, 20, 0), QColor(27, 18, 54, round(45 * (1 - self.lid))))
+            p.restore()
+        polygon(p, shape, Qt.transparent, INK, 4)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        night = self.mode in ("sleep", "pause")
+        text = max(QFontMetricsF(display_font(29)).horizontalAdvance(self.title.upper()),
+                   QFontMetricsF(display_font(17)).horizontalAdvance(self.hint), 130) + 6
+        room = self.width() - 204.0
+        text = min(text, room)
+        body, d = QRectF(self.width() - text - 68, 96, text + 54, 76), 13
+        panel = QRectF(body.left() - 112, 34, 138, 138)
+        polygon(p, slant(body.translated(5, 6), d), SKY_DEEP if night else PINK)
+        polygon(p, slant(body, d), NIGHT if night else PAPER, INK, 3)
+        self._paint_hero(p, panel)
+        x = panel.right() + 10
+        p.setPen(QColor(WHITE if night else INK))
+        p.setFont(fitted(self.title.upper(), 29, text))
+        top = 20 if self.mode == "wake" else 8
+        p.drawText(QRectF(x, body.top() + top, text + 10, 36), Qt.AlignVCenter, self.title.upper())
+        if night:
+            p.setPen(QColor(YELLOW))
+            p.setFont(fitted(self.hint, 17, text))
+            p.drawText(QRectF(x - 2, body.top() + 42, text + 10, 24), Qt.AlignVCenter, self.hint)
+        elif self.mode == "watch":                  # сколько осталось до сна
+            bar = QRectF(x - 2, body.top() + 49, body.right() - x - 14, 12)
+            polygon(p, slant(bar, 3), "#d8d0c0", INK, 1.5)
+            if self.left > 0.02:
+                polygon(p, slant(QRectF(bar.left(), bar.top(), max(8.0, bar.width() * self.left), 12), 3),
+                        PINK if self.left > 0.35 else ERROR, INK, 1.5)
+        if self.mode == "sleep" and self.lid < 0.15:
+            for i in range(3):                      # буквы всплывают одна за другой
+                t = self.t * 2.4 - 0.85 - i * 0.33
+                if t < 0:
+                    continue
+                t %= 1.0
+                p.setOpacity(min(1.0, 4 * t, 3 * (1 - t)))
+                font = display_font(round(18 + 18 * t))
+                spot = QPointF(panel.right() - 14 + 74 * t + 4 * math.sin(t * 9), panel.top() + 48 - 48 * t)
+                path = QPainterPath()
+                path.addText(spot, font, "Z")
+                p.setPen(QPen(QColor(INK), 5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(path)
+                p.fillPath(path, QColor(YELLOW))

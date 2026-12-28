@@ -130,6 +130,8 @@ The program appears in `%USERPROFILE%\Gestures-build\Gestures`.
 
 **What happens to the video?** It stays on your computer and is never saved or sent. For each sign the app keeps the coordinates of hand points, not a photo. Your signs, settings and log live in `%USERPROFILE%\.gesture-control`.
 
+**How do I know it is awake?** Reina sits in the corner of the screen. While she waves, the camera is on and the bar shows how long is left. When she dozes off, clap to wake her. The cross hides her until the next clap.
+
 **Is it heavy?** While waiting for a clap it used about 140 MB of memory and 0.1% CPU on my laptop. With the camera on, about 450 MB.
 
 **What does Akira still worry about?**

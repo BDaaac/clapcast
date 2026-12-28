@@ -1,5 +1,6 @@
 import ctypes
 import json
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -228,6 +229,23 @@ def body_run(states, fps=12):
             if m.update(None, now, [], True, (now, state)):
                 fired.append(round(now, 2))
     return fired
+
+
+def test_body_model_works_harder_only_near_hands():
+    import body
+
+    def looks(result, near):
+        w = body.BodyWatcher.__new__(body.BodyWatcher)      # без потока и модели
+        w.wake, w.result, w.asked = threading.Event(), result, float("-inf")
+        count = 0
+        for i in range(60):                                 # две секунды при 30 кадрах
+            w.wake.clear()
+            assert w.look("image", i / 30, near) is result
+            count += w.wake.is_set()
+        return count
+    joined = {"fingers": 0.2, "wrists": 0.4, "up": 0.3}
+    assert looks(None, False) <= 15 and looks((0, {}), False) <= 15
+    assert looks(None, True) >= 20 and looks((0, joined), False) >= 20
 
 
 def test_palms_seen_by_body_model():

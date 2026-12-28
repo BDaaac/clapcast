@@ -7,6 +7,8 @@ import mediapipe as mp
 import numpy as np
 
 WIDTH = 640         # модели хватает уменьшенного кадра
+NEAR_SEC = 0.06     # кисти видны: не реже 10 проверок в секунду, иначе ладони срабатывают позже
+FAR_SEC = 0.15      # кистей нет: модель дорогая, проверяем реже
 
 
 def joined_hands(marks, width, height):
@@ -34,17 +36,25 @@ class BodyWatcher(threading.Thread):
         self.wake = threading.Event()
         self.frame = None       # (кадр, время)
         self.result = None      # (время кадра, joined_hands или None)
+        self.asked = float("-inf")
         self.running = True
         self.start()
 
-    def look(self, image, now):
-        """Отдаёт кадр и возвращает последний готовый ответ."""
-        self.frame = (image, now)
-        self.wake.set()
+    def sees_hands(self):
+        result = self.result
+        return bool(result and result[1])
+
+    def look(self, image, now, near=False):
+        """Отдаёт кадр, если пора, и возвращает последний готовый ответ. near: руки в кадре."""
+        if now - self.asked >= (NEAR_SEC if near or self.sees_hands() else FAR_SEC):
+            self.asked = now
+            self.frame = (image, now)
+            self.wake.set()
         return self.result
 
     def reset(self):
         self.frame = self.result = None
+        self.asked = float("-inf")
 
     def run(self):
         # каждый кадр заново: слежение сглаживает движение и опаздывает на секунды

@@ -27,6 +27,8 @@ HINT_SEC = 3.0          # столько ждём, прежде чем подс�
 AFTER_COMMAND_SEC = 10  # столько камера ждёт следующий жест после команды
 LIMIT_SEC = 120         # дольше без единой команды камера не работает
 JOURNAL_SEC = 0.2       # как часто записываем расстояние между ладонями
+IDLE_AFTER_SEC = 1.0    # столько без рук, и кадры проверяем реже
+IDLE_SEC = 0.08         # как часто: первую руку заметим позже на пару кадров
 DARK = 45               # средняя яркость кадра 0..255
 
 
@@ -184,7 +186,7 @@ class Camera(QThread):
     fired = Signal(str)     # id команды
     failed = Signal(str)
     notice = Signal(str)    # камера работает, но есть что сказать
-    # каждый кадр: {"pose": поза|None, "unclear": bool, "hint": текст} и всё из Matcher.status
+    # каждый кадр: {"pose": поза|None, "unclear": bool, "hint": текст, "left": доля до сна} и всё из Matcher.status
     tracking = Signal(object)
     recorded = Signal(object)   # итог record(): поза или None, если не вышло
     test_passed = Signal()      # в режиме пробы жест выполнен верно
@@ -339,6 +341,7 @@ class Camera(QThread):
             owner = Owner()
             last_known = blind_since = last_command = time.monotonic()
             started, frame_no, bright = False, 0, 255.0
+            looked, hand_seen = float("-inf"), last_known
             while self._needed():
                 image = grabber.next(timeout=5)
                 now = time.monotonic()
@@ -350,6 +353,12 @@ class Camera(QThread):
                     started = True
                     journal.info("camera ready %.2f s", now - self._asked)
                     self.state.emit("active")
+                held = self._capture or self.suspended or self.training
+                if not held and now - hand_seen > IDLE_AFTER_SEC and now - looked < IDLE_SEC:
+                    if self.want_frames:
+                        self.frame.emit(self._draw(image, [], [], owner))
+                    continue
+                looked = now
                 height, width = image.shape[:2]
                 if frame_no % FACE_EVERY == 0:
                     owner.look(find_faces(faces, image), now)
@@ -365,6 +374,8 @@ class Camera(QThread):
                     view = image.copy()
                     view[:, :area[0]] = view[:, area[1]:] = 0
                 found = detect_all(two if pair else one, view)
+                if found or (pair and self._body.sees_hands()):
+                    hand_seen = now
                 hands = owner.mine(found, width, now)
                 pose = self._main_hand(hands, self.latest)
                 if owner.changed or self._jumped(pose, self.latest):
@@ -384,7 +395,7 @@ class Camera(QThread):
                     hint = tr("Сначала разведите ладони")
                 body = None
                 if pair and not owner.unclear:
-                    body = self._body.look(view, now)
+                    body = self._body.look(view, now, bool(found))
                     if body and now - body[0] > 0.5:
                         body = None
                     if now - written > JOURNAL_SEC and (len(hands) > 1 or (body and body[1])):
@@ -394,7 +405,11 @@ class Camera(QThread):
                                      round(palms.last[2], 2) if palms.last else "-",
                                      {k: round(v, 2) for k, v in body[1].items()}
                                      if body and body[1] else "-", palms.armed, palms.body_ready)
-                info = {"pose": pose, "unclear": owner.unclear, "hint": hint}
+                limit = self.settings["sleep_after"]
+                left = 1.0 if held else min(1 - (now - last_known) / limit,
+                                            (LIMIT_SEC - (now - last_command)) / limit)
+                info = {"pose": pose, "unclear": owner.unclear, "hint": hint,
+                        "left": min(1.0, max(0.0, left))}
 
                 self._collect(pose, now)
                 if test:
@@ -411,7 +426,6 @@ class Camera(QThread):
                         self.fired.emit(command)
                         last_command = now
                 # любая рука камеру не держит: только знакомая поза
-                held = self._capture or self.suspended or self.training
                 if held or matcher.known:
                     last_known = now
                 if held:
