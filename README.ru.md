@@ -8,7 +8,7 @@ Clapcast сидит в трее с выключенной камерой и жд
 
 Без облака, без регистрации, перчатки не обязательны.
 
-**[⬇ Скачать для Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · версия 1.1, бесплатно, без установки
+**[⬇ Скачать для Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · версия 1.1.1, бесплатно, без установки
 
 **[Сайт](https://bdaaac.github.io/clapcast/)** · живое демо: можно нажимать, а можно и хлопнуть
 

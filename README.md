@@ -8,7 +8,7 @@ Clapcast sits in your tray with the camera off and listens for one thing: a clap
 
 No cloud, no account, no gloves required.
 
-**[⬇ Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · version 1.1, free, no install
+**[⬇ Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · version 1.1.1, free, no install
 
 **[Website](https://bdaaac.github.io/clapcast/)** · a live demo you can click, or clap at
 

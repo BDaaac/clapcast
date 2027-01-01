@@ -11,7 +11,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-VERSION_CODE, VERSION = 1, "0.1"
+VERSION_CODE, VERSION = 2, "0.2"
 HERE = Path(__file__).resolve().parent
 SDK = Path(os.environ.get("ANDROID_HOME") or "C:/Android/sdk")
 KEYS = Path(os.environ.get("CLAPCAST_KEYS") or Path.home() / ".clapcast-android")
