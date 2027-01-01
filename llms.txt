@@ -2,14 +2,14 @@
 
 > Free open-source Windows app. A clap wakes the webcam, a hand sign runs the command you picked, then the camera turns itself off.
 
-- Platform: Windows. Tested so far on one Windows 11 laptop. Version 1.0.0, first release.
+- Platform: Windows. Tested so far on one Windows 11 laptop. Version 1.1.0.
 - Price and license: free, MIT.
-- Needs: a webcam and a microphone. No installation: unzip and run Clapcast.exe (about 320 MB unpacked).
+- Needs: a microphone and a webcam, or an Android 8+ phone as the camera (Clapcast Camera app, home Wi-Fi, encrypted). No installation: unzip and run Clapcast.exe (about 320 MB unpacked).
 - Signs: your own, from the camera or a photo, including chains of several poses.
-- Commands: windows, browser tabs, media, screenshot, lock, voice typing, open a site, file or program, press a shortcut, type a text.
+- Commands: windows, browser tabs, media, screenshot, lock (one-second hold), voice typing, open a site, file or program, press a shortcut, type a text.
 - It does not move the mouse pointer.
-- Privacy: sound and video are processed locally, video is never saved or sent. The camera is off until a clap.
-- Resources on the author's laptop: about 140 MB of memory and 0.1% CPU while waiting, about 450 MB with the camera on.
+- Privacy: sound and video are processed locally, video is never saved or sent. The camera is off until a clap. Claps from the speakers are ignored.
+- Resources on the author's laptop: about 140 MB of memory and 0.3% CPU while waiting, about 450 MB with the camera on.
 - Interface languages: English, Russian.
 
 ## Links
@@ -18,3 +18,4 @@
 - [How to control a laptop with hand gestures](https://bdaaac.github.io/clapcast/guide/): setup and comparison with other free tools
 - [Source code](https://github.com/BDaaac/clapcast)
 - [Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)
+- [Download Clapcast Camera for Android](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-camera.apk)

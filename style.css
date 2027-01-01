@@ -250,13 +250,13 @@ details a:hover { color: var(--yellow); }
 .os-win li { counter-increment: s; padding-left: 42px; position: relative; font-weight: 600; }
 .os-win li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; display: grid; place-items: center; background: var(--ink); color: var(--yellow); font: 600 1.25rem/1 var(--tv); transform: skewX(var(--lean)); }
 .os-win code { background: #0000001f; border-color: #0000003d; }
-.os-win .btn { margin-top: auto; }
+.os-win .btn, .os-and .btn { margin-top: auto; }
 .os-win :focus-visible { outline-color: var(--ink); }
 .src { margin-top: 20px; padding: 4px 0; }
 .os-and { background: var(--sky); }
 .os-and .tag { position: absolute; right: 24px; top: -15px; }
 .os-and p { color: #d9d2ec; }
-.os-and ul { margin-top: 24px; display: grid; gap: 12px; }
+.os-and ul { margin: 24px 0 30px; display: grid; gap: 12px; }
 .os-and li { padding-left: 28px; position: relative; font-weight: 600; }
 .os-and li::before { content: ""; position: absolute; left: 0; top: .5em; width: 13px; height: 13px; background: var(--cyan); transform: skewX(var(--lean)); }
 .dl-who { position: relative; min-height: 520px; margin-inline: -70px; z-index: 2; pointer-events: none; }
