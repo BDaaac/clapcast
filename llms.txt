@@ -15,6 +15,6 @@
 ## Links
 
 - [Website](https://bdaaac.github.io/clapcast/)
-- [How to control Windows with hand gestures](https://bdaaac.github.io/clapcast/guide/): setup and comparison with other free tools
+- [How to control a laptop with hand gestures](https://bdaaac.github.io/clapcast/guide/): setup and comparison with other free tools
 - [Source code](https://github.com/BDaaac/clapcast)
 - [Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)

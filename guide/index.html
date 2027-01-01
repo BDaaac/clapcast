@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to control Windows with hand gestures and a webcam | Clapcast</title>
-<meta name="description" content="Two ways to control a Windows PC with hand gestures, a setup in five steps, and an honest comparison of free tools: Clapcast, FingerMouse, Gestura and GiMeSpace Cam Control.">
+<title>How to control a laptop with hand gestures: programs and projects for Windows | Clapcast</title>
+<meta name="description" content="Ready-made programs and Python projects that control a Windows laptop with hand gestures through a webcam: how they differ, what they cost, and a setup in five steps.">
 <link rel="canonical" href="https://bdaaac.github.io/clapcast/guide/">
 <link rel="alternate" hreflang="en" href="https://bdaaac.github.io/clapcast/guide/">
 <link rel="alternate" hreflang="ru" href="https://bdaaac.github.io/clapcast/ru/guide/">
@@ -13,15 +13,15 @@
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Clapcast">
-<meta property="og:title" content="How to control Windows with hand gestures and a webcam">
-<meta property="og:description" content="Two ways to control a Windows PC with hand gestures, a setup in five steps, and an honest comparison of free tools: Clapcast, FingerMouse, Gestura and GiMeSpace Cam Control.">
+<meta property="og:title" content="How to control a laptop with hand gestures: programs and projects for Windows">
+<meta property="og:description" content="Ready-made programs and Python projects that control a Windows laptop with hand gestures through a webcam: how they differ, what they cost, and a setup in five steps.">
 <meta property="og:url" content="https://bdaaac.github.io/clapcast/guide/">
 <meta property="og:image" content="https://bdaaac.github.io/clapcast/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../guide.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How to control Windows with hand gestures and a webcam","description":"Two ways to control a Windows PC with hand gestures, a setup in five steps, and an honest comparison of free tools: Clapcast, FingerMouse, Gestura and GiMeSpace Cam Control.","inLanguage":"en","url":"https://bdaaac.github.io/clapcast/guide/","datePublished":"2027-01-01","dateModified":"2027-01-01","image":"https://bdaaac.github.io/clapcast/assets/og.jpg","author":{"@type":"Organization","name":"Clapcast","url":"https://bdaaac.github.io/clapcast/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How to control a laptop with hand gestures: programs and projects for Windows","description":"Ready-made programs and Python projects that control a Windows laptop with hand gestures through a webcam: how they differ, what they cost, and a setup in five steps.","inLanguage":"en","url":"https://bdaaac.github.io/clapcast/guide/","datePublished":"2027-01-01","dateModified":"2027-01-01","image":"https://bdaaac.github.io/clapcast/assets/og.jpg","author":{"@type":"Organization","name":"Clapcast","url":"https://bdaaac.github.io/clapcast/"}}</script>
 </head>
 <body>
 <svg width="0" height="0" class="defs" aria-hidden="true" focusable="false"><symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></symbol></svg>
@@ -34,10 +34,15 @@
   </div>
 </div></header>
 <main class="guide">
-<h1>How to control Windows with hand gestures and a webcam</h1>
+<h1>How to control a laptop with hand gestures: programs and projects for Windows</h1>
 <p class="note">Updated January 1, 2027</p>
 <img class="guide-shot" src="../assets/active-en.webp" width="1200" height="740" alt="Clapcast with the camera on, waiting for a hand sign">
-<p class="lead">You need an ordinary webcam and a free program. No depth camera, no gloves. First decide what your hand should do: move the mouse pointer, or run commands.</p>
+<p class="lead">You can control a Windows laptop with hand gestures through its ordinary webcam. No depth camera, no gloves. There are three ways:</p>
+<ul>
+<li><b>Run commands with a sign:</b> minimize windows, pause music, lock the PC. Ready-made program: Clapcast.</li>
+<li><b>Move the pointer with your hand:</b> FingerMouse, Gestura or GiMeSpace Cam Control.</li>
+<li><b>Build your own in Python:</b> MediaPipe finds the hand, your code decides what to do.</li>
+</ul>
 
 <h2>Two kinds of gesture control</h2>
 <p><b>Hand as a mouse.</b> The pointer follows your finger, and a pinch clicks. It can do anything a mouse can, but your arm stays in the air and the camera stays on.</p>
@@ -63,6 +68,17 @@
 <tr><th><a href="https://alternativeto.net/software/gimespace-cam-control/about/">GiMeSpace Cam Control</a></th><td>Moves the pointer or presses arrow keys with a flat hand</td><td>No: three built-in gestures</td><td>Windows program</td><td>Free, closed source</td></tr>
 </tbody></table></div>
 <p class="note">We make Clapcast. FingerMouse and Gestura are described from their GitHub pages, GiMeSpace from AlternativeTo, all read on January 1, 2027. We did not test those programs.</p>
+
+<h2>If you want to build your own in Python</h2>
+<p>Many webcam projects start the same way: MediaPipe finds 21 points of the hand in every frame, and your code compares them with a saved sign. Three places to look at:</p>
+<ul>
+<li><a href="https://github.com/BDaaac/clapcast">Clapcast source code</a>. Signs are compared by distances between hand points, with no training: one photo is enough for a new sign. The clap detector is a separate file, <code>clap.py</code>.</li>
+<li><a href="https://github.com/RuslanKoroy/gesture-control">gesture-control by RuslanKoroy</a>. Pointer, clicks and scrolling with a model trained on your own samples. The author <a href="https://habr.com/ru/articles/884854/">explains it on Habr</a>, in Russian.</li>
+<li><a href="https://habr.com/ru/articles/1043890/">A tutorial on Habr</a> about using gestures instead of hotkeys with ready Google models, also in Russian.</li>
+</ul>
+
+<h2>How much it loads the laptop</h2>
+<p>We measured Clapcast on one Windows 11 laptop. While it waits for a clap it takes about 140 MB of memory and 0.1% of the processor. With the camera on, about 450 MB. That is why the camera sleeps between commands.</p>
 
 <h2>When Clapcast is the wrong choice</h2>
 <ul>

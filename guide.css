@@ -23,3 +23,4 @@
 .guide .btns { margin-top: 56px; }
 .guide-back { padding-left: 26px; }
 @media (max-width: 640px) { .guide { padding-top: 44px; font-size: 1.03rem; } .guide .lead { font-size: 1.14rem; } .guide-back { justify-content: center; } }
+.guide p + ul { margin-top: 20px; }
