@@ -2,6 +2,7 @@
 import ctypes
 import os
 import sys
+import threading
 import winreg
 from ctypes import wintypes
 
@@ -78,7 +79,6 @@ def device_user(device):
     return None
 
 
-# --- камеры: тот же порядок DirectShow, что и у OpenCV ---
 class _Guid(ctypes.Structure):
     _fields_ = [("data", ctypes.c_ubyte * 16)]
 
@@ -102,6 +102,81 @@ def _call(this, index, *args):
     return ctypes.WINFUNCTYPE(ctypes.c_long, *kinds)(table[index])(this, *values)
 
 
+class Speakers:
+    """Громкость того, что сейчас играют динамики. Сам звук не читаем.
+
+    Устройство ищем в своём потоке: это до 20 мс, а поток микрофона столько ждать не может.
+    """
+    FRESH_SEC = 5.0         # так часто узнаём, не сменилось ли устройство вывода
+
+    def __init__(self):
+        self.now = None         # (чтение, счётчик громкости)
+        self.stopped = None
+        self.value = ctypes.c_float()
+
+    def start(self):
+        self.stop()
+        self.stopped = threading.Event()
+        threading.Thread(target=self._follow, args=(self.stopped,), daemon=True).start()
+
+    def stop(self):
+        """Вызывать, когда level() уже никто не зовёт."""
+        self.now = None
+        if self.stopped:
+            self.stopped.set()
+
+    def level(self):
+        """0..1. Если узнать не вышло, 0: тогда хлопки проверяются только по микрофону."""
+        now = self.now
+        try:
+            if now and now[0](now[1], ctypes.byref(self.value)) == 0:
+                return self.value.value
+        except OSError:
+            self.now = None
+        return 0.0
+
+    def _follow(self, stopped):
+        ole32.CoInitializeEx(None, 0)
+        old = None
+        while True:
+            try:
+                fresh = self._open()
+            except OSError:
+                fresh = None
+            if not stopped.is_set():
+                self.now = fresh
+            done = stopped.wait(self.FRESH_SEC)
+            for meter in (old, fresh if done else None):    # прежний счётчик уже никто не читает
+                if meter:
+                    _call(meter[1], 2)
+            old = fresh
+            if done:
+                break
+        ole32.CoUninitialize()
+
+    @staticmethod
+    def _open():
+        maker, device, meter = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
+        ole32.CoCreateInstance(
+            ctypes.byref(_Guid("{BCDE0395-E52F-467C-8E3D-C4579291692E}")), None, 1,
+            ctypes.byref(_Guid("{A95664D2-9614-4F35-A746-DE8DB63617E6}")), ctypes.byref(maker))
+        if not maker:
+            return None
+        _call(maker, 4, ctypes.c_int(0), ctypes.c_int(0), ctypes.pointer(device))
+        _call(maker, 2)
+        if not device:
+            return None
+        _call(device, 3, ctypes.pointer(_Guid("{C02216F6-8C67-4B5B-9D00-D008E73E0064}")),
+              wintypes.DWORD(1), ctypes.c_void_p(), ctypes.pointer(meter))
+        _call(device, 2)
+        if not meter:
+            return None
+        table = ctypes.cast(meter, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+        return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p,
+                                  ctypes.POINTER(ctypes.c_float))(table[3]), meter
+
+
+# --- камеры: тот же порядок DirectShow, что и у OpenCV ---
 def cameras():
     """Названия камер по порядку номеров. Пустой список, если узнать не вышло."""
     names = []
@@ -138,7 +213,27 @@ def cameras():
             if thing:
                 _call(thing, 2)
         ole32.CoUninitialize()
-    return names
+    # камеры, которых DirectShow не видит, идут в конце: номера остальных не сдвигаются
+    return names + [n for n in fast_cameras() if n and n not in names]
+
+
+PHONE_APPS = ("iriun", "camo", "droidcam")
+
+
+def is_virtual(name):
+    name = name.lower()
+    return "virtual" in name or "виртуал" in name or any(a in name for a in PHONE_APPS)
+
+
+def is_phone(name):
+    """Камера телефона от другой программы или Windows: пока телефон не готов, там чёрная заставка."""
+    low = name.lower()
+    return is_virtual(name) and ("windows" in low or any(a in low for a in PHONE_APPS))
+
+
+def spare_camera(names):
+    """Номер обычной камеры на случай, когда выбранной нет. None, если обычных нет."""
+    return next((i for i, n in enumerate(names) if not is_virtual(n)), None)
 
 
 def pick_camera(index, name, names):
@@ -149,8 +244,31 @@ def pick_camera(index, name, names):
         same = [i for i, n in enumerate(names) if n == name]
         if same:
             return (index if index in same else same[0]), False
-        return 0, True
-    return (index, False) if index < len(names) else (0, True)
+        return spare_camera(names) or 0, True
+    return (index, False) if index < len(names) else (spare_camera(names) or 0, True)
+
+
+def desktops():
+    """(номер открытого рабочего стола, сколько их) или None, если Windows не сказала."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion"
+                            r"\Explorer\VirtualDesktops") as key:
+            every = winreg.QueryValueEx(key, "VirtualDesktopIDs")[0]
+            current = winreg.QueryValueEx(key, "CurrentVirtualDesktop")[0]
+        ids = [every[i:i + 16] for i in range(0, len(every), 16)]
+        return ids.index(current), len(ids)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def on_top(hwnd, x, y):
+    """Видна ли эта точка окна (в его пикселях) или её закрывает другое окно."""
+    user32 = ctypes.windll.user32
+    user32.WindowFromPoint.argtypes, user32.WindowFromPoint.restype = [wintypes.POINT], wintypes.HWND
+    user32.GetAncestor.argtypes, user32.GetAncestor.restype = [wintypes.HWND, wintypes.UINT], wintypes.HWND
+    point = wintypes.POINT(x, y)
+    user32.ClientToScreen(wintypes.HWND(hwnd), ctypes.byref(point))
+    return user32.GetAncestor(user32.WindowFromPoint(point), 2) == hwnd
 
 
 def program_title(path):

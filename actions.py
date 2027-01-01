@@ -208,6 +208,19 @@ def validate(action):
     return None
 
 
+def _switch_desktop(value):
+    """Соседний рабочий стол по кругу: за последним снова первый."""
+    place = system.desktops()
+    if place and place[1] < 2:
+        raise ValueError(tr("рабочий стол пока один, второй создаёт Ctrl+Win+D"))
+    times = 1
+    if place and place[0] == (0 if value == "prev_desktop" else place[1] - 1):
+        value = "next_desktop" if value == "prev_desktop" else "prev_desktop"
+        times = place[1] - 1
+    for _ in range(times):
+        press(BUILTIN[value][1])
+
+
 def perform(action):
     """Выполняет всё, кроме 'sleep' и 'pause': ими управляет само приложение.
 
@@ -227,6 +240,8 @@ def perform(action):
     elif value == "close_all_tabs" and foreground_program() not in BROWSERS:
         # в редакторах и других программах то же сочетание закрыло бы их окно
         raise ValueError(tr("сначала откройте окно браузера"))
+    elif value in ("next_desktop", "prev_desktop"):
+        _switch_desktop(value)
     elif value == "lock":
         if not ctypes.windll.user32.LockWorkStation():
             raise OSError(tr("Windows не дала заблокировать экран"))

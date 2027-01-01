@@ -4,7 +4,7 @@ import math
 import random
 from functools import lru_cache
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import (
     QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QPainter, QPainterPath,
     QPalette, QPen, QPixmap, QPolygonF, QRadialGradient)
@@ -641,8 +641,6 @@ class DialogBanner(QWidget):
 
 class Overlay(QWidget):
     """Окно поверх всех остальных. Не берёт фокус и пропускает мышь."""
-    CORNER = False      # в правом углу, а не посередине
-
     def __init__(self, width, height):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
                          | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
@@ -659,10 +657,12 @@ class Overlay(QWidget):
         screen = next((s for s in screens
                        if (s.geometry().x(), s.geometry().y()) == corner), screens[0])
         area = screen.availableGeometry()
-        x = area.right() - self.width() - 8 if self.CORNER else area.center().x() - self.width() // 2
-        self.move(x, area.bottom() - self.height() - 16)
+        self.move(self._spot(area))
         self.show()
         self._protect()
+
+    def _spot(self, area):
+        return QPoint(area.center().x() - self.width() // 2, area.bottom() - self.height() - 16)
 
     def _protect(self):
         # 0x11: окно видно на экране, но не в захвате
@@ -931,7 +931,6 @@ class Guard(Overlay):
 
     Движется, даже если анимация в Windows выключена: по ней видно, что происходит.
     """
-    CORNER = True
     SLEEP_MS = 4200         # столько видно «Сплю»
 
     def __init__(self):
@@ -945,9 +944,31 @@ class Guard(Overlay):
         self.dream = QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=self.SLEEP_MS)
         self.dream.valueChanged.connect(self._dream)
         self.dream.finished.connect(self.hide)
+        self.avoid = list       # что нельзя закрывать: функция, которая даёт прямоугольники на экране
         self.closed = False     # пользователь скрыл карточку: до следующего пробуждения
         self.cross = Cross()
         self.cross.clicked.connect(self._close_card)
+
+    def _spot(self, area):
+        """Правый нижний угол, а если там картинка с камеры, то первый свободный."""
+        right, low = area.right() - self.width() - 8, area.bottom() - self.height() - 16
+        spots = [QPoint(right, low), QPoint(area.left() + 8, low),
+                 QPoint(right, area.top() + 8), QPoint(area.left() + 8, area.top() + 8)]
+        taken = self.avoid()
+        return next((s for s in spots if not any(QRect(s, self.size()).intersects(r) for r in taken)), spots[0])
+
+    def _dodge(self):
+        """Окно с камерой открыли, закрыли или передвинули, пока карточка на экране."""
+        spot = self._spot(self.screen().availableGeometry())
+        if spot != self.pos():
+            self.move(spot)
+            self._place_cross()
+
+    def _place_cross(self):
+        if self.mode in ("wake", "watch"):
+            self.cross.place(self.x() + self.width() - 40, self.y() + 72, self.private)
+        else:
+            self.cross.hide()
 
     def _close_card(self):
         self.closed = True
@@ -965,6 +986,7 @@ class Guard(Overlay):
     def _change(self, mode, title, hint, lid, ms):
         """False, если это уже показано."""
         if self.isVisible() and (mode, title, hint) == (self.mode, self.title, self.hint):
+            self._dodge()
             return False
         if not self.isVisible():
             self.lid = 1.0 if mode in ("sleep", "pause") else 0.0
@@ -979,10 +1001,7 @@ class Guard(Overlay):
         self.blink.start()
         self.update()
         self.appear()
-        if mode in ("wake", "watch"):
-            self.cross.place(self.x() + self.width() - 40, self.y() + 72, self.private)
-        else:
-            self.cross.hide()
+        self._place_cross()
         return True
 
     def wake(self, title):

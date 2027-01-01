@@ -27,7 +27,7 @@ DEFAULTS = {
     "help_hotkey": "Ctrl+Alt+H",
     "banners": "full",   # full | quiet | errors
     "hide_from_share": True,   # баннеров нет на демонстрации экрана и снимках
-    "quiet_calls": False,      # во время звонков жесты на паузе
+    "quiet_calls": True,       # во время звонков хлопки не будят камеру
 }
 
 

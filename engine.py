@@ -7,6 +7,7 @@ import threading
 import time
 
 import light
+import phone
 import cv2
 import numpy as np
 import sounddevice as sd
@@ -17,7 +18,7 @@ from clap import BLOCK_SEC, ClapDetector
 from body import BodyWatcher
 from owner import Owner, find_faces, make_faces
 from poses import BONES, IDLE, Matcher, build_step, detect_all, make_hands, quality
-from system import cameras, device_user, fast_cameras, pick_camera
+from system import Speakers, cameras, device_user, fast_cameras, is_phone, pick_camera, spare_camera
 from lang import tr
 
 CLAP_RATIO = 6.0
@@ -30,6 +31,10 @@ JOURNAL_SEC = 0.2       # как часто записываем расстоя�
 IDLE_AFTER_SEC = 1.0    # столько без рук, и кадры проверяем реже
 IDLE_SEC = 0.08         # как часто: первую руку заметим позже на пару кадров
 DARK = 45               # средняя яркость кадра 0..255
+COVERED = 6             # темнее: закрыта крышка или шторка
+BLANK = 20              # чёрная заставка вместо картинки с телефона: яркость большей части кадра
+PHONE_SEC = 8.0         # столько ждём картинку с телефона, потом берём другую камеру
+PROBE_SEC = 20.0        # а при подключении дольше
 
 
 HOTKEYS = {     # сочетание: (модификаторы, клавиша)
@@ -120,6 +125,7 @@ class Microphone(QObject):
     def __init__(self):
         super().__init__()
         self.detector = ClapDetector(0.2, CLAP_RATIO)
+        self.speakers = Speakers()
         self.stream = None
         self.peak = 0.0
         self.blocks = 0
@@ -133,6 +139,7 @@ class Microphone(QObject):
             self.stream = sd.InputStream(
                 channels=1, samplerate=rate, blocksize=int(rate * BLOCK_SEC),
                 dtype="float32", callback=self._callback)
+            self.speakers.start()
             self.stream.start()
         except (sd.PortAudioError, ValueError) as e:
             self.stop()
@@ -160,11 +167,12 @@ class Microphone(QObject):
                 stream.close()
             except sd.PortAudioError:
                 pass            # устройства уже нет
+        self.speakers.stop()
 
     def _callback(self, data, frames, time_info, status):
         block = data[:, 0]
         self.heard = time.monotonic()
-        wake = self.detector.process(block)
+        wake = self.detector.process(block, self.speakers.level())
         if self.detector.hit:
             self.hit.emit(self.detector.last_peak)
         if self.detector.report:
@@ -210,6 +218,9 @@ class Camera(QThread):
         self._record_until = 0.0
         self._wake = threading.Event()
         self._asked = 0.0           # когда попросили включить камеру
+        self._probe = None          # камера телефона, которую сейчас подключают
+        self._switch = False        # камеру сменили на ходу: открываем заново
+        self._phone = False         # открыта камера телефона
 
     def note_clap(self):
         """Прозвучал хлопок: это не сложенные ладони."""
@@ -237,6 +248,11 @@ class Camera(QThread):
         if on:
             self._wake.set()
 
+    def set_probe(self, name):
+        """Проверка камеры телефона до того, как её выбрали. None: снова камера из настроек."""
+        self._probe = name
+        self._switch = self._needed()
+
     def record(self):
         """Снимает позу чуть дольше секунды, чтобы запомнить её варианты."""
         self._record_until = time.monotonic() + RECORD_SEC
@@ -260,11 +276,15 @@ class Camera(QThread):
             self._wake.wait()
             self._wake.clear()
             if self._needed():
-                self.state.emit("starting")
-                try:
-                    self._session()
-                except Exception as e:  # поток должен пережить любой сбой камеры
-                    self.failed.emit(tr("Сбой камеры: {0}", e))
+                again = True
+                while again:
+                    self._switch = False
+                    self.state.emit("starting")
+                    try:
+                        self._session()
+                    except Exception as e:  # поток должен пережить любой сбой камеры
+                        self.failed.emit(tr("Сбой камеры: {0}", e))
+                    again = self._switch and self._needed()
                 self._awake = self._capture = False
                 self.latest = None
                 gc.collect()
@@ -285,8 +305,10 @@ class Camera(QThread):
         try:
             cap = self._open()
             loading.join()
-            if cap is not None:
-                self._watch(cap, models["one"], models["two"], models["faces"])
+            if cap is not None and self._watch(cap, models["one"], models["two"], models["faces"]):
+                cap = self._open_spare()        # телефон молчит
+                if cap is not None:
+                    self._watch(cap, models["one"], models["two"], models["faces"])
         finally:
             loading.join()
             self._body.close()
@@ -295,23 +317,56 @@ class Camera(QThread):
 
     def _open(self):
         """Открытая камера или None с объяснением в failed."""
+        names = phone.with_phone(cameras())
+        wanted = self._probe or self.settings.get("camera_name")
+        index, lost = pick_camera(self.settings["camera"], wanted, names)
+        name = names[index] if index < len(names) else ""
+        self._phone = bool(name) and (is_phone(name) or self._is_ours(name))
+        cap = self._open_index(index, names)
+        if cap is not None:
+            if lost:
+                self.notice.emit(tr("Камера «{0}» не найдена, включаю другую. Выбрать можно в "
+                                    "настройках.", wanted or index + 1))
+            return cap
+        if self._phone and not self._probe:
+            return self._open_spare()
+        self.failed.emit(tr("Телефон не отвечает. Откройте на нём Clapcast Camera и проверьте Wi-Fi.")
+                         if self._phone else self._why_closed())
+        return None
+
+    def _open_spare(self):
+        """Камера ноутбука вместо телефона, который не отвечает."""
         names = cameras()
-        index, lost = pick_camera(self.settings["camera"], self.settings.get("camera_name"), names)
+        index = spare_camera(names)
+        self._phone = False
+        cap = self._open_index(index, names) if index is not None else None
+        if cap is None:
+            self.failed.emit(tr("Телефон не отвечает. Откройте на нём Clapcast Camera и проверьте Wi-Fi."))
+        else:
+            self.notice.emit(tr("Телефон не отвечает, включаю камеру «{0}».", names[index]))
+        return cap
+
+    @staticmethod
+    def _is_ours(name):
+        """Телефон с Clapcast Camera."""
+        saved = phone.load()
+        return saved is not None and saved["name"] == name
+
+    def _open_index(self, index, names):
+        if index < len(names) and self._is_ours(names[index]):
+            cap = phone.Capture(phone.load())
+            return cap if cap.isOpened() else None
         cap = self._open_fast(names[index]) if index < len(names) else None
         slow = cap is None
         if slow:
             cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
         if cap.isOpened():
-            if lost:
-                self.notice.emit(tr("Камера «{0}» не найдена, включаю другую. Выбрать можно в "
-                                    "настройках.", self.settings.get('camera_name') or index + 1))
             if slow:
                 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
                 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
                 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
             return cap
         cap.release()
-        self.failed.emit(self._why_closed())
         return None
 
     @staticmethod
@@ -335,7 +390,9 @@ class Camera(QThread):
         return tr("Камера не открылась. Проверьте, что она подключена и не занята другой программой.")
 
     def _watch(self, cap, one, two, faces):
+        """True, если телефон так и не прислал картинку и нужна другая камера."""
         grabber = None
+        patience = (PROBE_SEC if self._probe else PHONE_SEC) if self._phone else 5
         try:
             grabber = _Grabber(cap)
             self.matcher.reset()
@@ -345,13 +402,26 @@ class Camera(QThread):
             last_known = blind_since = last_command = time.monotonic()
             started, frame_no, bright = False, 0, 255.0
             looked, hand_seen = float("-inf"), last_known
-            while self._needed():
-                image = grabber.next(timeout=5)
+            opened = last_known
+            while self._needed() and not self._switch:
+                image = grabber.next(timeout=5 if started else 0.5 if self._phone else patience)
                 now = time.monotonic()
+                if self._phone and not started and (
+                        image is None or np.median(image[::16, ::16]) < BLANK):
+                    if now - opened > patience:
+                        if not self._probe:
+                            return True
+                        self.failed.emit(tr("Телефон не прислал картинку. Проверьте, не занята ли его "
+                                            "камера другим приложением."))
+                        return False
+                    last_known = blind_since = last_command = hand_seen = now
+                    continue
+                if image is None and self._phone and not self._probe:
+                    return True         # телефон унесли или он уснул
                 if image is None:
                     self.failed.emit(self._why_closed() if device_user("webcam")
                                      else tr("Камера не отдаёт изображение."))
-                    return
+                    return False
                 if not started:
                     started = True
                     journal.info("camera ready %.2f s", now - self._asked)
@@ -391,7 +461,8 @@ class Camera(QThread):
                     blind_since = now
                 hint = ""
                 if now - blind_since > HINT_SEC:
-                    hint = (tr("Мало света: руку плохо видно") if pose is None and bright < DARK
+                    hint = (tr("Камера закрыта: откройте крышку") if pose is None and bright < COVERED
+                            else tr("Мало света: руку плохо видно") if pose is None and bright < DARK
                             else tr("Рука далеко, подвиньтесь ближе") if problem == "far"
                             else tr("Покажите кисть целиком") if problem == "edge" else "")
                 if pair and active.palms.waits_apart(now):
@@ -439,7 +510,8 @@ class Camera(QThread):
                     self.frame.emit(self._draw(image, found, hands, owner))
                 if (now - last_known > self.settings["sleep_after"]
                         or now - last_command > LIMIT_SEC):
-                    return
+                    return False
+            return False
         finally:
             if grabber:
                 grabber.close()

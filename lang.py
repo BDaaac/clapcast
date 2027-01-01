@@ -282,6 +282,7 @@ EN = {
     "нет открытого окна, которое можно закрыть": "there is no open window to close",
     "впереди сама программа жестов, её этим жестом не закрываю": "Clapcast itself is in front, and I won't close that",
     "Неизвестная клавиша: {0}": "Unknown key: {0}",
+    "рабочий стол пока один, второй создаёт Ctrl+Win+D": "there's only one desktop, Ctrl+Win+D adds another",
     "сначала откройте окно браузера": "open a browser window first",
     "Windows не дала заблокировать экран": "Windows wouldn't lock the screen",
     "Камера не открылась. Проверьте, что она подключена и не занята другой программой.":
@@ -292,6 +293,40 @@ EN = {
         "Camera “{0}” wasn't found, so I'm using another one. You can choose it in Settings.",
     "Сбой камеры: {0}": "Camera error: {0}",
     "Камера не отдаёт изображение.": "The camera isn't sending a picture.",
+    "Камера закрыта: откройте крышку": "Camera is covered: open the lid",
+    "Телефон не отвечает. Откройте на нём Clapcast Camera и проверьте Wi-Fi.":
+        "Your phone isn't responding. Open Clapcast Camera on it and check the Wi-Fi.",
+    "Телефон не отвечает, включаю камеру «{0}».": "Your phone isn't responding, so I'm using “{0}”.",
+    "Телефон не прислал картинку. Проверьте, не занята ли его камера другим приложением.":
+        "No picture from your phone. Check whether another app is using its camera.",
+    # подключение телефона
+    "Телефон": "Phone",
+    "Подключить телефон": "Connect a phone",
+    "1. Наведите камеру телефона на этот код и поставьте Clapcast Camera. Нужен Android.":
+        "1. Point your phone's camera at this code and install Clapcast Camera. Android only.",
+    "2. Откройте приложение. Телефон и компьютер должны быть в одной сети Wi-Fi.":
+        "2. Open the app. The phone and the PC must be on the same Wi-Fi network.",
+    "Ищу телефон… Можно вписать его адрес": "Looking for your phone… or type its address",
+    "3. Введите код с экрана телефона.": "3. Enter the code from the phone's screen.",
+    "Связать": "Connect",
+    "Другой телефон": "Another phone",
+    "Связываюсь с телефоном…": "Connecting to your phone…",
+    "Подключаюсь к «{0}».": "Connecting to “{0}”.",
+    "Готово! Поставьте телефон горизонтально, чтобы в кадре были вы и ваши руки.":
+        "Done! Stand the phone sideways so that you and your hands are in the picture.",
+    "Для iPhone поставьте Camo или Iriun на телефон и на компьютер, а потом выберите его в списке камер.":
+        "For an iPhone, install Camo or Iriun on both the phone and the PC, then pick it in the camera list.",
+    "Телефон ответил непонятно. Обновите приложение на нём.": "Unexpected answer from the phone. Update the app on it.",
+    "Телефон не отвечает. Проверьте, что на нём открыт Clapcast Camera и сеть Wi-Fi та же.":
+        "The phone isn't responding. Check that Clapcast Camera is open on it and the Wi-Fi network is the same.",
+    "Телефон сейчас не показывает код. Нажмите на нём «Другой компьютер».":
+        "The phone isn't showing a code. Tap “Another computer” on it.",
+    "Код не подошёл. Посмотрите на телефон и введите ещё раз.": "Wrong code. Check the phone and try again.",
+    "Связь с телефоном прервалась. Попробуйте ещё раз.": "The connection to the phone was lost. Try again.",
+    "Проверить ещё раз": "Try again",
+    "Использовать телефон": "Use the phone",
+    "Жду картинку…": "Waiting for the picture…",
+    "Нет картинки": "No picture",
     "Сначала разведите ладони": "Move your palms apart first",
     "Мало света: руку плохо видно": "Too dark to see your hand",
     "Рука далеко, подвиньтесь ближе": "Too far away, come closer",

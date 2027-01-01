@@ -6,7 +6,7 @@ import sys
 import time
 import uuid
 
-from PySide6.QtCore import QEasingCurve, QEvent, QRectF, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QRect, QRectF, Qt, QThread, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
@@ -17,19 +17,21 @@ from PySide6.QtWidgets import (
 
 import actions
 import lang
+import phone
 import skin
 import store
 import system
 from actions import title as title_of
 from engine import HOTKEYS, Camera, Hotkey, Microphone
 from lang import tr
-from poses import conflict, is_palms, pose_from_file, same_pose
+from poses import conflict, is_palms, needs_hold, pose_from_file, same_pose
 from skin import (
     MUTED, Backdrop, Chip, CommandPlate, CutIn, DialogBanner, Guard, HandIcon, Headline,
     IconButton, SlantButton, Switch, Television, apply_style)
 
 APP_NAME = "Жесты"
 SERVER = "gesture-control-app"
+PHONE_APP = "https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-camera.apk"
 MAX_STEPS = 4
 STUCK_SEC = 8           # столько не узнаём позу в пробе, прежде чем предложить переснять
 
@@ -585,6 +587,224 @@ class CommandDialog(QDialog):
         self.camera.set_capture(False)
 
 
+class PhoneFinder(QThread):
+    """Сеть опрашивает в фоне, чтобы окно не замирало."""
+    found = Signal(object)          # список телефонов
+    paired = Signal(object)         # связанный телефон или текст ошибки
+
+    def __init__(self):
+        super().__init__()
+        self.request = None         # (адрес, порт, код), когда пора связывать
+        self.stopping = False
+
+    def run(self):
+        while not self.stopping:
+            request, self.request = self.request, None
+            if request:
+                address, port, code = request
+                try:
+                    self.paired.emit(phone.pair(address, code, port))
+                except phone.PhoneError as e:
+                    self.paired.emit(str(e))
+                continue
+            self.found.emit(phone.discover(1.2))
+            for _ in range(15):
+                if self.stopping or self.request:
+                    break
+                self.msleep(100)
+
+
+class PhoneDialog(QDialog):
+    """Подключение телефона: QR приложения, код с его экрана и живая картинка."""
+
+    def __init__(self, parent, camera):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Телефон"))
+        self.setFixedWidth(600)
+        self.camera = camera
+        self.phone = phone.load()   # с кем связаны
+        self.live = False           # идёт картинка
+        self.ports = {}             # адрес: порт найденных телефонов
+
+        self.steps = QWidget()
+        steps = QHBoxLayout(self.steps)
+        steps.setContentsMargins(0, 0, 0, 0)
+        steps.setSpacing(18)
+        qr = QLabel()
+        qr.setPixmap(QPixmap(str(skin.ASSETS / "phone-qr.png")))
+        qr.setToolTip(PHONE_APP)
+        steps.addWidget(qr, alignment=Qt.AlignTop)
+        form = QVBoxLayout()
+        form.setSpacing(8)
+        form.addWidget(label(tr("1. Наведите камеру телефона на этот код и поставьте Clapcast Camera. Нужен Android."),
+                             wrap=True))
+        form.addWidget(label(tr("2. Откройте приложение. Телефон и компьютер должны быть в одной сети Wi-Fi."),
+                             wrap=True))
+        self.where = QComboBox()
+        self.where.setEditable(True)
+        self.where.setInsertPolicy(QComboBox.NoInsert)
+        self.where.lineEdit().setPlaceholderText(tr("Ищу телефон… Можно вписать его адрес"))
+        self.where.editTextChanged.connect(self._ready)
+        form.addWidget(self.where)
+        form.addWidget(label(tr("3. Введите код с экрана телефона."), wrap=True))
+        self.code = QLineEdit()
+        self.code.setPlaceholderText("000 000")
+        self.code.setMaxLength(7)
+        self.code.textChanged.connect(self._ready)
+        self.code.returnPressed.connect(self._pair)
+        self.link = button(tr("Связать"), self._pair, "yellow")
+        row = QHBoxLayout()
+        row.addWidget(self.code, 1)
+        row.addWidget(self.link)
+        form.addLayout(row)
+        steps.addLayout(form, 1)
+
+        self.video = label("", "video")
+        self.video.setAlignment(Qt.AlignCenter)
+        self.video.setFixedSize(480, 270)
+        self.status = label("", wrap=True)
+        self.status.setMinimumHeight(40)
+        self.retry = button(tr("Проверить ещё раз"), self._try)
+        self.other = button(tr("Другой телефон"), self._other)
+        self.use = button(tr("Использовать телефон"), self.accept, "primary")
+        body = QVBoxLayout()
+        body.setContentsMargins(20, 16, 20, 18)
+        body.setSpacing(12)
+        body.addWidget(self.steps)
+        body.addWidget(self.video, alignment=Qt.AlignHCenter)
+        body.addWidget(self.status)
+        self.iphone = label(tr("Для iPhone поставьте Camo или Iriun на телефон и на компьютер, "
+                               "а потом выберите его в списке камер."), "muted", wrap=True)
+        body.addWidget(self.iphone)
+        row = QHBoxLayout()
+        row.addWidget(self.retry)
+        row.addWidget(self.other)
+        row.addStretch()
+        row.addWidget(button(tr("Отмена"), self.reject))
+        row.addWidget(self.use)
+        body.addLayout(row)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(DialogBanner(tr("Телефон"), "cut-step", skin.CYAN, 0.48))
+        layout.addLayout(body)
+
+        self.finder = PhoneFinder()
+        self.finder.found.connect(self._found)
+        self.finder.paired.connect(self._paired)
+        camera.frame.connect(self._show_frame)
+        camera.state.connect(self._state)
+        camera.failed.connect(self._failed)
+        self.finished.connect(self._cleanup)
+        if self.phone:
+            self._try()
+        else:
+            self._other()
+
+    def _show(self, pairing):
+        """Либо шаги подключения, либо картинка."""
+        for w in (self.steps, self.iphone):
+            w.setVisible(pairing)
+        self.video.setVisible(not pairing)
+        self.other.setVisible(not pairing)
+        self.retry.hide()
+        self.live = False
+        self.use.setEnabled(False)
+        self.layout().activate()
+        self.adjustSize()
+
+    def _other(self):
+        self.phone = None
+        self.camera.set_capture(False)
+        self.code.clear()
+        self.status.setText("")
+        self._show(True)
+        self._ready()
+        if not self.finder.isRunning():
+            self.finder.start()
+
+    def _found(self, phones):
+        for p in phones:
+            known = self.where.findData(p["address"])
+            if known < 0:
+                self.ports[p["address"]] = p["port"]
+                typed = self.where.currentText() if self.where.currentIndex() < 0 else ""
+                self.where.addItem(f"{p['name']} ({p['address']})", p["address"])
+                if typed:
+                    self.where.setCurrentIndex(-1)      # не мешаем вписывать адрес
+                    self.where.setEditText(typed)
+                else:
+                    self.where.setCurrentIndex(self.where.count() - 1 if self.where.count() == 1
+                                               else self.where.currentIndex())
+
+    def _address(self):
+        text = self.where.currentText().strip()
+        for i in range(self.where.count()):
+            if text == self.where.itemText(i):
+                return self.where.itemData(i)
+        return text
+
+    def _digits(self):
+        return "".join(c for c in self.code.text() if c in "0123456789")
+
+    def _ready(self, _=None):
+        self.link.setEnabled(len(self._digits()) == 6 and bool(self._address()))
+
+    def _pair(self):
+        if not self.link.isEnabled():
+            return
+        address = self._address()
+        self.link.setEnabled(False)
+        self.status.setText(tr("Связываюсь с телефоном…"))
+        self.finder.request = (address, self.ports.get(address, phone.PORT), self._digits())
+
+    def _paired(self, result):
+        if isinstance(result, str):
+            self.code.clear()
+            self.code.setFocus()
+            self.status.setText(result)
+            return
+        self.phone = result
+        self.finder.stopping = True
+        self._try()
+
+    def _try(self):
+        self._show(False)
+        self.video.setText(tr("Жду картинку…"))
+        self.status.setText(tr("Подключаюсь к «{0}».", self.phone["name"]))
+        self.camera.set_probe(self.phone["name"])
+        self.camera.set_capture(True)
+
+    def _state(self, state):
+        if self.phone is None:
+            return
+        self.live = state == "active"
+        self.use.setEnabled(self.live)
+        if self.live:
+            self.status.setText(tr("Готово! Поставьте телефон горизонтально, чтобы в кадре были вы и ваши руки."))
+
+    def _show_frame(self, image):
+        if self.live:
+            self.video.setPixmap(QPixmap.fromImage(image).scaled(
+                self.video.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def _failed(self, text):
+        if self.phone is None:
+            return
+        self._show(False)
+        self.video.setText(tr("Нет картинки"))
+        self.status.setText(text)
+        self.retry.show()
+
+    def _cleanup(self):
+        self.finder.stopping = True
+        self.camera.frame.disconnect(self._show_frame)
+        self.camera.state.disconnect(self._state)
+        self.camera.failed.disconnect(self._failed)
+        self.camera.set_capture(False)
+        self.camera.set_probe(None)
+        self.finder.wait(8000)      # связывание с пропавшим телефоном длится до 5 секунд
+
+
 class SettingsDialog(QDialog):
     CLAPS = 3       # хлопков для настройки
 
@@ -593,6 +813,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle(tr("Настройки"))
         self.setMinimumWidth(560)
         self.mic = mic
+        self.settings = settings
         self.old_peak = settings["clap_peak"]
         self.peaks = None         # громкости хлопков, пока идёт настройка
         self.claps = 0
@@ -615,12 +836,9 @@ class SettingsDialog(QDialog):
         for code, name in lang.LANGUAGES.items():
             self.language.addItem(name, code)
         self.language.setCurrentIndex(self.language.findData(lang.current))
-        names = system.cameras()
-        self.names = names
         self.camera = QComboBox()
-        self.camera.addItems(names or [tr("Основная"), tr("Вторая"), tr("Третья")])
-        self.camera.setCurrentIndex(
-            system.pick_camera(settings["camera"], settings["camera_name"], names)[0])
+        self._list_cameras()
+        self.phone = button(tr("Подключить телефон"), self._connect_phone, "yellow")
         self.sleep = QSpinBox()
         self.sleep.setRange(5, 600)
         self.sleep.setSuffix(tr(" сек"))
@@ -651,6 +869,7 @@ class SettingsDialog(QDialog):
         form.addRow("", self.heard)
         form.addRow("", self.double)
         form.addRow(tr("Камера"), self.camera)
+        form.addRow("", self.phone)
         form.addRow(tr("Выключать камеру без жестов через"), self.sleep)
         form.addRow(tr("Включить камеру клавишами"), self.keys)
         form.addRow(tr("Открыть шпаргалку клавишами"), self.help_keys)
@@ -675,6 +894,24 @@ class SettingsDialog(QDialog):
         mic.level.connect(self._level)
         mic.hit.connect(self._hit)
         self.finished.connect(self._cleanup)
+
+    def _list_cameras(self):
+        self.names = names = phone.with_phone(system.cameras())
+        self.camera.clear()
+        self.camera.addItems(names or [tr("Основная"), tr("Вторая"), tr("Третья")])
+        self.camera.setCurrentIndex(
+            system.pick_camera(self.settings["camera"], self.settings["camera_name"], names)[0])
+
+    def _connect_phone(self):
+        """Телефон выбирается сразу: кнопку «Сохранить» в настройках можно не нажимать."""
+        window = self.parent()
+        dialog = PhoneDialog(self, window.camera)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        self.settings["camera_name"] = dialog.phone["name"]
+        self._list_cameras()
+        self.settings["camera"] = self.camera.currentIndex()
+        window._save_settings()
 
     def _apply_threshold(self, value):
         self.mic.detector.min_peak = value / 100
@@ -803,6 +1040,7 @@ class MainWindow(QWidget):
         self.cut_in = CutIn()
         self.chip = Chip()
         self.guard = Guard()
+        self.guard.avoid = self._previews
         self.guard_checked = 0.0    # когда её обновляли; в будущем: пока не показывать
         self.hero, self.tone, self.hero_t = "iris-listen", "night", 1.0
         self.entrance = QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=240)
@@ -1016,8 +1254,8 @@ class MainWindow(QWidget):
                 if command:
                     options.append((command["steps"][step], title_of(command)))
                     passed = passed or command["steps"][step - 1]
-        elif (lead and len(lead["steps"]) == 1 and not is_palms(lead["steps"][0])
-              and 0.4 <= status["progress"] < 1):
+        elif (lead and len(lead["steps"]) == 1 and (needs_hold(lead) or not is_palms(lead["steps"][0]))
+              and (0.2 if needs_hold(lead) else 0.4) <= status["progress"] < 1):
             title, fill = tr("Держи!"), status["progress"]
             options = [(lead["steps"][0], title_of(lead))]
         elif status["hint"]:
@@ -1048,6 +1286,18 @@ class MainWindow(QWidget):
         else:
             self.guard.sleep(tr("Сплю"), tr("Хлопните два раза, и я проснусь") if self.settings["double_clap"]
                            else tr("Хлопните, и я проснусь"))
+
+    def _previews(self):
+        """Где на экране сейчас видна картинка с камеры в окнах программы."""
+        areas = []
+        for w in [self.tv, *(v for v in self.findChildren(QLabel) if v.objectName() == "video")]:
+            window = w.window()
+            if not w.isVisible() or window.isMinimized():
+                continue
+            middle = w.mapTo(window, w.rect().center()) * window.devicePixelRatioF()
+            if system.on_top(int(window.winId()), middle.x(), middle.y()):
+                areas.append(QRect(w.mapToGlobal(QPoint(0, 0)), w.size()))
+        return areas
 
     def _command(self, command_id):
         return next((c for c in self.commands if c["id"] == command_id), None)

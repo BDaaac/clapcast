@@ -22,6 +22,7 @@ START_SEC = 0.12       # первая поза должна быть намер�
 SHOW_SEC = 0.4         # с такой первой позы показываем подсказку
 WRONG_SEC = 0.35       # столько держат не ту позу, прежде чем подсказать
 HOLD_SEC = 0.8         # сколько держать жест из одной позы
+LOCK_SEC = 1.0         # блокировка посреди разговора обидна: держать дольше, можно передумать
 MAX_GAP_SEC = 1.0      # пауза между позами цепочки
 COOLDOWN_SEC = 0.4     # пауза между разными командами
 REPEAT_SEC = 1.0       # пауза перед повтором той же команды
@@ -125,7 +126,10 @@ def step_distance(a, b):
     """Насколько похожи две сохранённые позы. «Ладони вместе» похожи только на себя."""
     if is_palms(a) or is_palms(b):
         return 0.0 if is_palms(a) and is_palms(b) else 1.0
-    a, b = step_features(a), step_features(b)
+    return _features_distance(step_features(a), step_features(b))
+
+
+def _features_distance(a, b):
     return float(np.sqrt(np.mean((a[:, None] - b[None]) ** 2, axis=2)).min())
 
 
@@ -133,6 +137,11 @@ def closes_something(command):
     """Команда закрывает окно: случайное срабатывание обиднее всего."""
     action = command.get("action") or {}
     return action.get("value") in ("close_window", "close_all_tabs", "close_tab", "Alt+F4")
+
+
+def needs_hold(command):
+    """Команда выбрасывает из работы: срабатывает, только если жест подержать."""
+    return (command.get("action") or {}).get("value") == "lock"
 
 
 def conflict(command, others):
@@ -182,6 +191,7 @@ class _Track:
     def __init__(self, command):
         self.id = command["id"]
         self.strict = closes_something(command)
+        self.hold = LOCK_SEC if needs_hold(command) else HOLD_SEC
         self.steps = [step_features(s) for s in command["steps"]]
         self.armed = True
         self.quiet_until = float("-inf")
@@ -240,7 +250,7 @@ class _Track:
             return False
         held = now - self.since
         if len(self.steps) == 1:
-            self.progress = min(held / HOLD_SEC, 1.0)
+            self.progress = min(held / self.hold, 1.0)
             self.score = self.best
             return self.count >= STABLE_FRAMES and self.progress >= 1
         if self.count >= STABLE_FRAMES and held >= (STABLE_SEC if self.index else START_SEC) - 1e-6:
@@ -255,7 +265,9 @@ class _Track:
 
 
 class PalmsTogether:
-    """Две открытые ладони сошлись: срабатывает почти сразу, без удержания.
+    """Две открытые ладони сошлись: срабатывает почти сразу.
+
+    С hold команда ждёт столько секунд от касания, и если руки развести, она отменяется.
 
     Сложенные руки закрывают друг друга, и камера видит одну руку или ни одной.
     Поэтому есть два пути: руки сближались и сошлись (или пропали рядом друг с другом)
@@ -285,7 +297,8 @@ class PalmsTogether:
     BODY_GAP_SEC = 0.25   # один неудачный кадр не обрывает жест
     REARM_SEC = 0.5    # руки убраны: жест снова готов
 
-    def __init__(self):
+    def __init__(self, hold=0.0):
+        self.hold = hold
         self.armed = True
         self.clap_until = float("-inf")
         self.seen_at = float("-inf")    # когда руки последний раз были вместе
@@ -302,6 +315,8 @@ class PalmsTogether:
         self.progress = 0.0
         self.body_count = 0
         self.body_since = self.body_seen = 0.0
+        self.held_from = None   # ладони сложены, ждём, не передумает ли человек
+        self.held_seen = 0.0
 
     def spread(self, now):
         """Руки недавно развели. Без этого телефон в руках или руки у подбородка похожи на жест."""
@@ -384,8 +399,10 @@ class PalmsTogether:
         together, direct, gap = self._together(hands)
         if gap is not None and gap > self.APART:
             self.spread_at = now
+        if self.held_from is not None:
+            return self._holding(hands, together, body, now)
         if self._body(body, len(hands) > 1 and not together) and self.armed:
-            return self._fire(now)
+            return self._joined(self.body_since, now)
         if gap is not None:
             self.gaps.append((now, gap))
         while self.gaps and now - self.gaps[0][0] > self.MEMORY_SEC:
@@ -415,7 +432,31 @@ class PalmsTogether:
         self.progress = min((now - self.since) / need, 1.0)
         if self.count < 3 or self.progress < 1 or now < self.clap_until:
             return False
-        return self._fire(now)
+        return self._joined(self.since, now)
+
+    def _joined(self, since, now):
+        """Ладони точно сложены, с момента since."""
+        if now - since >= self.hold:
+            return self._fire(now)
+        self.held_from, self.held_seen = since, now
+        self.progress = (now - since) / self.hold
+        return False
+
+    def _holding(self, hands, together, body, now):
+        marks = body[1] if body else None
+        if len(hands) > 1 or marks is None:
+            still = together
+        elif marks:
+            still = marks["fingers"] < self.BODY_APART and (bool(hands) or marks["up"] > self.BODY_UP)
+        else:                       # человек виден, а кистей нет: руки опустил
+            still = bool(hands) and together
+        if still:
+            self.held_seen = now
+        elif now - self.held_seen > self.BODY_GAP_SEC:
+            self.reset()            # передумал
+            return False
+        self.progress = min((now - self.held_from) / self.hold, 1.0)
+        return still and self.progress >= 1 and self._fire(now)
 
     def _fire(self, now):
         self.reset()
@@ -436,17 +477,19 @@ class Matcher:
         active = [c for c in commands if c["enabled"] and c["steps"]]
         usual = [c for c in active if not is_palms(c["steps"][0])]
         self.tracks = [_Track(c) for c in usual]
-        self.palms_id = next((c["id"] for c in active if is_palms(c["steps"][0])), None)
-        self.palms = PalmsTogether()
+        palms = next((c for c in active if is_palms(c["steps"][0])), None)
+        self.palms_id = palms["id"] if palms else None
+        self.palms = PalmsTogether(LOCK_SEC if palms and needs_hold(palms) else 0.0)
         self.quiet_until = float("-inf")
         self.status = IDLE     # самый продвинувшийся жест, для подсказок на экране
         self.known = False     # видна знакомая поза: камеру не выключаем
         self.before = None     # (x, y, длина ладони, время)
         self.wrong_since = None
         # почти одинаковые позы разных жестов не соперничают: оба жеста продолжаются
-        steps = [s for c in usual for s in c["steps"]]
-        self.rivals = np.array([[step_distance(a, b) >= MATCH for b in steps]
-                                for a in steps]).reshape(len(steps), len(steps))
+        # признаки каждой позы считаем один раз: пар поз много
+        steps = [None if is_palms(s) else step_features(s) for c in usual for s in c["steps"]]
+        self.rivals = np.array([[(a is not b) if a is None or b is None else _features_distance(a, b) >= MATCH
+                                 for b in steps] for a in steps]).reshape(len(steps), len(steps))
 
     @property
     def needs_two_hands(self):

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clapcast Camera</string>
+    <string name="waiting">Zzz… waiting for a clap</string>
+    <string name="waiting_hint">The camera is off. It turns on when you clap at the computer.</string>
+    <string name="watching">Watching!</string>
+    <string name="watching_hint">The camera is on. The picture goes only to %1$s.</string>
+    <string name="pair">Connect the computer</string>
+    <string name="pair_hint">In Clapcast open Settings, Connect a phone, and enter this code there.</string>
+    <string name="address">Same Wi-Fi network needed. Phone address: %1$s</string>
+    <string name="no_wifi">Turn on Wi-Fi: the phone and the computer must be on the same network.</string>
+    <string name="paired">Connected to %1$s</string>
+    <string name="add_computer">Another computer</string>
+    <string name="hide_code">Hide the code</string>
+    <string name="forget">Forget computers</string>
+    <string name="front">Camera: front</string>
+    <string name="back">Camera: back</string>
+    <string name="dark">Dark screen</string>
+    <string name="dark_hint">Tap to bring the screen back</string>
+    <string name="battery">Don\'t let the phone stop me</string>
+    <string name="stop">Turn off</string>
+    <string name="start">Turn on</string>
+    <string name="stopped">Off</string>
+    <string name="stopped_hint">The computer can\'t use this camera until you turn it on.</string>
+    <string name="need_camera">Camera access needed</string>
+    <string name="need_camera_hint">Without it I can\'t show your hands to the computer.</string>
+    <string name="allow">Allow</string>
+    <string name="channel">Camera for the computer</string>
+</resources>

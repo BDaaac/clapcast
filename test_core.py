@@ -1,6 +1,8 @@
 import ctypes
 import json
+import socket
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -270,6 +272,42 @@ def test_palms_seen_by_body_model():
                    for i in range(1, 40))
 
 
+LOCK = {**cmd("lock", PALMS), "action": {"type": "builtin", "value": "lock"}}
+
+
+def test_lock_waits_and_can_be_cancelled():
+    def first(frames, fps=30):
+        m, seen = poses.Matcher([LOCK]), []
+        for i, hands in enumerate(frames):
+            hit = m.update(hands[0] if hands else None, i / fps, hands)
+            seen.append(m.status["progress"])
+            if hit:
+                return i / fps, seen
+        return None, seen
+    merged, near = [at(FIST, 500)], approach(4, 1)
+    for held in (pair(0.4), merged, []):
+        when, seen = first(near + [held] * 60)
+        assert 1.0 <= when - len(near) / 30 <= 1.2                        # ждём секунду
+        assert any(0.4 < p < 0.6 for p in seen)                           # и показываем, сколько осталось
+    assert first(near + [merged] * 18 + approach(1, 4) + [pair(4)] * 60)[0] is None     # передумал
+    assert first(near + [merged] * 18 + approach(1, 4) + [pair(4)] * 20
+                 + near + [merged] * 60)[0]                               # и снова сложил
+
+    def body(*states):
+        m, now = poses.Matcher([LOCK]), 0.0
+        for state, seconds in states:
+            for _ in range(round(seconds * 12)):
+                now += 1 / 12
+                if m.update(None, now, [], True, (now, state)):
+                    return now
+    apart, joined = ({"fingers": f, "wrists": f + 0.25, "up": 0.3} for f in (1.2, 0.15))
+    assert 1.9 <= body((apart, 1), (joined, 2)) <= 2.3
+    for away in (apart, {}, {**joined, "up": -0.2}):                      # развёл, убрал, опустил на стол
+        assert body((apart, 1), (joined, .8), (away, 2)) is None
+    single = {**cmd("one", PALM), "action": {"type": "builtin", "value": "lock"}}
+    assert play([single], (PALM, .9)) == [] and play([single], (PALM, 1.2)) == ["one"]
+
+
 def nudge(pose, k):
     """Ладонь, у которой большой палец на долю k прижат, как в кулаке."""
     out = {key: [list(p) for p in v] for key, v in pose.items()}
@@ -393,6 +431,175 @@ def test_camera_choice():
     assert pick_camera(1, "A", names) == (0, False)
     assert pick_camera(1, "C", names) == (0, True)
     assert pick_camera(1, "", []) == (1, False)
+    assert pick_camera(0, "C", ["OBS Virtual Camera", "A"]) == (1, True)   # запасная: настоящая
+
+
+def test_phone_like_cameras():
+    from system import is_phone, spare_camera
+    usual = ["USB2.0 FHD UVC WebCam", "OBS Virtual Camera"]
+    for name in ("Pixel 8 (Windows Virtual Camera)", "Виртуальная камера Windows", "Iriun Webcam", "Camo"):
+        assert is_phone(name)
+    assert not any(map(is_phone, usual))
+    assert spare_camera(["Camo", *usual]) == 1 and spare_camera(["Camo"]) is None
+
+
+def phone_session(monkeypatch, names, phone_image, probe=None, seconds=1.0):
+    """Поток камеры без моделей. phone_image: кадр телефона. Возвращает (события, что открывали)."""
+    import engine
+    from PySide6.QtCore import Qt
+    opened, events = [], []
+
+    class Cap:
+        def __init__(self, index, *rest):
+            self.name = names[index]
+            opened.append(self.name)
+
+        def isOpened(self): return True
+        def set(self, *a): pass
+        def release(self): pass
+
+        def read(self):
+            time.sleep(0.01)
+            return True, phone_image if engine.is_phone(self.name) else np.full((720, 1280, 3), 90, np.uint8)
+
+    class Quiet:
+        def __getattr__(self, name): return lambda *a, **k: None
+
+    monkeypatch.setattr(engine.cv2, "VideoCapture", Cap)
+    for name in ("make_hands", "make_faces", "BodyWatcher"):
+        monkeypatch.setattr(engine, name, lambda *a, **k: Quiet())
+    monkeypatch.setattr(engine, "detect_all", lambda *a: [])
+    monkeypatch.setattr(engine, "find_faces", lambda *a: [])
+    monkeypatch.setattr(engine, "cameras", lambda: names)
+    monkeypatch.setattr(engine.phone, "load", lambda: None)
+    monkeypatch.setattr(engine, "fast_cameras", lambda: [])
+    monkeypatch.setattr(engine, "PHONE_SEC", 0.3)
+    monkeypatch.setattr(engine, "PROBE_SEC", 0.3)
+    c = engine.Camera({"camera": 0, "camera_name": names[-1], "sleep_after": 30}, [])
+    for kind in ("state", "notice", "failed"):
+        getattr(c, kind).connect(lambda text, kind=kind: events.append((kind, text)), Qt.DirectConnection)
+    c.start()
+    if probe:
+        c.wake()
+        time.sleep(0.4)
+        c.set_probe(probe)
+        c.set_capture(True)
+    else:
+        c.wake()
+    time.sleep(seconds)
+    c.shutdown()
+    return events, opened
+
+
+def test_silent_phone_gives_way_to_laptop(monkeypatch):
+    names = ["Webcam", "Pixel (Windows Virtual Camera)"]
+    black, bright = np.zeros((720, 1280, 3), np.uint8), np.full((720, 1280, 3), 120, np.uint8)
+    black[300:400, 600:700] = 255       # значок на чёрной заставке
+    events, opened = phone_session(monkeypatch, names, bright)
+    assert opened == names[1:] and ("state", "active") in events and "notice" not in dict(events)
+    events, opened = phone_session(monkeypatch, names, black)
+    assert opened == names[::-1] and "notice" in dict(events) and "failed" not in dict(events)
+    assert ("state", "active") in events
+    events, opened = phone_session(monkeypatch, names[1:], black)       # другой камеры нет
+    assert "failed" in dict(events) and ("state", "active") not in events
+
+
+def test_phone_is_tried_before_choosing(monkeypatch):
+    names = ["Pixel (Windows Virtual Camera)", "Webcam"]        # выбрана вторая
+    bright = np.full((720, 1280, 3), 120, np.uint8)
+    events, opened = phone_session(monkeypatch, names, bright, probe=names[0])
+    assert opened == ["Webcam", names[0]] and events.count(("state", "active")) == 2
+    events, opened = phone_session(monkeypatch, names, bright * 0, probe=names[0])
+    assert opened == ["Webcam", names[0]] and "failed" in dict(events)  # запасную не включаем
+
+
+class FakePhone:
+    """Телефон на стороне сети: сертификат, код, ключ и кадры, как в android/.../Server.java."""
+
+    def __init__(self, monkeypatch, code="123456", frames=()):
+        import phone
+        self.phone, self.code, self.frames, self.tokens = phone, code, frames, set()
+        self.acks = 0
+        self.pin = phone._sha(b"certificate")
+        self.sockets = []
+        fake = self
+
+        class Talk(phone._Talk):
+            def __init__(self, address, port, timeout=2.0):
+                if address != "here":
+                    raise ConnectionRefusedError
+                self.socket, there = socket.socketpair()
+                self.socket.settimeout(2)
+                self.pin, self.buffer = fake.pin, bytearray()
+                fake.sockets.append(there)
+                threading.Thread(target=fake.serve, args=(there,), daemon=True).start()
+
+        monkeypatch.setattr(phone, "_Talk", Talk)
+        monkeypatch.setattr(phone, "discover", lambda *a, **k: [])
+
+    def serve(self, there):
+        talk = object.__new__(self.phone._Talk.__mro__[1])
+        talk.socket, talk.buffer = there, bytearray()
+        hello = talk.answer()
+        if "token" in hello:
+            if hello["token"] not in self.tokens:
+                return talk.say(error="token")
+            talk.say(name="Phone")
+            for turn, jpeg in self.frames:
+                talk.send(b"F", bytes([turn]) + jpeg)
+                self.acks += talk.next() == (b"A", b"")
+            return there.close()
+        p, X = self.phone, int(hello["pair"], 16)
+        w, y = int.from_bytes(p._sha(f"clapcast code {self.code}".encode()), "big"), 987654321
+        Y = pow(2, y, p.P) * pow(p.N, w, p.P) % p.P
+        shared = pow(X * pow(p.M, -w, p.P) % p.P, y, p.P)
+        key = p._sha(self.pin + b"".join(n.to_bytes(256, "big") for n in (X, Y, shared, w)))
+        proof = lambda side: p.hmac.new(key, side.encode(), "sha256").hexdigest()
+        talk.say(pair=f"{Y:x}")
+        if talk.answer()["proof"] != proof("computer"):
+            return talk.say(error="code")
+        self.tokens.add("secret")
+        talk.say(proof=proof("phone"), token="secret", name="Phone")
+
+
+def test_phone_pairs_only_with_its_code(monkeypatch, tmp_path):
+    import phone
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    fake = FakePhone(monkeypatch)
+    for address, code in (("here", "123457"), ("away", "123456")):
+        with pytest.raises(phone.PhoneError):
+            phone.pair(address, code)
+    assert phone.load() is None and phone.with_phone(["Webcam"]) == ["Webcam"]
+    saved = phone.pair("here", "123456")
+    assert phone.load() == saved and phone.with_phone(["Webcam"]) == ["Webcam", "Phone"]
+    assert "123456" not in (tmp_path / "phone.json").read_text(encoding="utf-8")
+    # кто-то с другим сертификатом ключа не получит
+    before = len(fake.sockets)
+    assert not phone.Capture({**saved, "pin": "00" * 32}).isOpened()
+    fake.sockets[before].settimeout(1)
+    assert not phone.Capture({**saved, "token": "guess"}).isOpened()
+
+
+def test_phone_frames_are_turned(monkeypatch, tmp_path):
+    import cv2
+    import phone
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    image = np.zeros((40, 80, 3), np.uint8)
+    image[:20, :20] = 255                       # белый угол слева сверху
+    jpeg = cv2.imencode(".jpg", image)[1].tobytes()
+    fake = FakePhone(monkeypatch, frames=[(turn, jpeg) for turn in range(4)] + [(0, b"broken")])
+    cap = phone.Capture(phone.pair("here", "123456"))
+    corners = []
+    for _ in range(4):
+        ok, seen = cap.read()
+        assert ok
+        h, w = seen.shape[:2]
+        corners.append(((h, w), [int(seen[y, x].mean() > 128) for y, x in ((5, 5), (5, w - 6), (h - 6, w - 6), (h - 6, 5))]))
+    assert corners == [((40, 80), [1, 0, 0, 0]), ((80, 40), [0, 1, 0, 0]),
+                       ((40, 80), [0, 0, 1, 0]), ((80, 40), [0, 0, 0, 1])]
+    assert cap.read() == (False, None) and cap.isOpened()       # битый кадр не рвёт связь
+    assert cap.read() == (False, None) and not cap.isOpened()   # телефон ушёл
+    assert fake.acks == 5
 
 
 def test_every_finger_combination_is_distinct():
@@ -567,6 +774,42 @@ def test_clap_over_music():
     assert count_claps(music + clap_sound(1.4)) == 1
 
 
+def test_clap_from_speakers_does_not_wake():
+    def count(mic, out=None, delay=0.0, double=False):
+        """out: что играют динамики; delay: на сколько секунд звук из них отстаёт от их громкости."""
+        x = (mic + np.random.default_rng(0).normal(0, 0.002, len(T))).astype(np.float32)
+        loud = np.zeros(len(T)) if out is None else np.roll(np.abs(out), -round(delay * RATE))
+        d = ClapDetector(0.2, 6.0, double)
+        return sum(d.process(x[i:i + N], float(loud[i:i + N].max())) for i in range(0, len(x) - N + 1, N))
+    clap = clap_sound(1.4)
+    assert count(clap) == 1 and count(clap, 0 * T) == 1
+    for delay in (0, 0.02, 0.1, 0.25):                                    # и через Bluetooth-колонку
+        assert count(clap, 0.3 * clap, delay) == 0, delay
+    speech = np.where((T > 0.2) & (T < 1.0), 0.2 * np.sin(2 * np.pi * 200 * T), 0)
+    assert count(clap, speech) == 1                                       # собеседник договорил, хлопнули мы
+    beat = sum(0.3 * white(0.3) * decay(0.05 + 0.25 * i, 0.03) for i in range(8))
+    music = 0.12 * np.sin(2 * np.pi * 220 * T) + beat
+    assert count(music + clap, music) == 1                                # свой хлопок поверх музыки
+    assert count(music + clap, music + clap) == 0                         # хлопок внутри ролика
+    two = clap_sound(0.8) + clap_sound(1.15)
+    assert count(two, double=True) == 1 and count(two, two, double=True) == 0
+
+
+def test_speakers_level(monkeypatch):
+    import system
+    import time
+    monkeypatch.setattr(system.Speakers, "FRESH_SEC", 0.02)               # счётчик меняется прямо во время чтения
+    speakers = system.Speakers()
+    assert speakers.level() == 0.0
+    for _ in range(3):
+        speakers.start()
+        end = time.monotonic() + 0.3
+        while time.monotonic() < end:
+            assert 0 <= speakers.level() <= 1.5
+        speakers.stop()
+        assert speakers.level() == 0.0
+
+
 def test_models_open_from_russian_folder(tmp_path, monkeypatch):
     import models
     root = tmp_path / "Мои программы"
@@ -605,12 +848,13 @@ def _phrases():
 
 def test_every_phrase_has_english():
     import re
-    late = {"Жесты", "Language / Язык"} | {shout for *_, shout in skin.CutIn.LOOKS.values()}
+    plain = {"Language / Язык", "виртуал"}      # второе: часть названия камеры в Windows
+    late = {"Жесты"} | plain | {shout for *_, shout in skin.CutIn.LOOKS.values()}
     for group, items in actions.GROUPS:
         late |= {group, *(title for _, title, _ in items)}
     for name, phrase, wrapped in _phrases():
         assert wrapped or phrase in late, f"{name}: «{phrase}» мимо tr()"
-        assert phrase in lang.EN or phrase == "Language / Язык", f"{name}: нет перевода «{phrase}»"
+        assert phrase in lang.EN or phrase in plain, f"{name}: нет перевода «{phrase}»"
     for russian, english in lang.EN.items():
         assert not re.search("[а-яё]", english, re.I), english
         assert sorted(re.findall(r"\{\d\}", russian)) == sorted(re.findall(r"\{\d\}", english)), russian
@@ -636,3 +880,23 @@ def test_language_choice(monkeypatch):
         assert lang.current == wanted
     lang.choose("ru")
     assert lang.current == "ru"
+
+
+def test_desktops_go_round(monkeypatch):
+    import system
+    pressed = []
+    monkeypatch.setattr(actions, "press", pressed.append)
+    left, right = "Ctrl+Win+Left", "Ctrl+Win+Right"
+    for place, value, expected in (
+            ((1, 3), "prev_desktop", [left]), ((0, 3), "prev_desktop", [right] * 2),
+            ((1, 3), "next_desktop", [right]), ((2, 3), "next_desktop", [left] * 2),
+            (None, "prev_desktop", [left])):
+        monkeypatch.setattr(system, "desktops", lambda: place)
+        pressed.clear()
+        actions.perform({"type": "builtin", "value": value})
+        assert pressed == expected
+    monkeypatch.setattr(system, "desktops", lambda: (0, 1))     # идти некуда: говорим об этом
+    pressed.clear()
+    with pytest.raises(ValueError):
+        actions.perform({"type": "builtin", "value": "prev_desktop"})
+    assert not pressed

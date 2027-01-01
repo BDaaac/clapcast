@@ -8,7 +8,7 @@ Clapcast sits in your tray with the camera off and listens for one thing: a clap
 
 No cloud, no account, no gloves required.
 
-**[⬇ Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · first version, free, no install
+**[⬇ Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · version 1.1, free, no install
 
 **[Website](https://bdaaac.github.io/clapcast/)** · a live demo you can click, or clap at
 
@@ -66,7 +66,7 @@ Film a pose with the camera or load a photo, chain several poses if you like, an
 | **Windows** | minimize all, close, maximize, snap to a side, switch window or desktop |
 | **Browser** | close, reopen, open, switch or refresh a tab, close all tabs |
 | **Media** | play or pause, next and previous track, volume, mute |
-| **System** | screenshot, lock, voice typing, Explorer, next and previous slide |
+| **System** | screenshot, lock (hold the sign for a second), voice typing, Explorer, next and previous slide |
 | **Clapcast itself** | sleep until the next clap, or pause and mute the microphone too |
 | **Your own** | open a site, file or program, press a shortcut, type a text |
 
@@ -91,6 +91,10 @@ Real screens from the app. The interface speaks English and Russian: it starts i
 3. Clap.
 
 Unpacked it takes about 320 MB. The file isn't signed, so Windows may show a blue SmartScreen window. If you trust it, choose **More info**, then **Run anyway**. If you'd rather not, run it from source.
+
+### Use an Android phone as the camera
+
+No webcam, or a bad one? Open Settings in Clapcast, choose **Connect a phone** and scan the code, or [download Clapcast Camera](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-camera.apk) on the phone. Both devices must be on the same Wi-Fi. You pair them once with a six-digit code, and the picture goes straight from the phone to your PC, encrypted. It needs Android 8 or newer and has been tested on one Samsung phone.
 
 ### Run from source
 
@@ -130,14 +134,17 @@ The program appears in `%USERPROFILE%\Gestures-build\Gestures`.
 
 <a name="t-honest"><img src="docs/images/en/title-honest.webp" width="100%" alt="The fine print"></a>
 
-**What happens to the video?** It stays on your computer and is never saved or sent. For each sign the app keeps the coordinates of hand points, not a photo. Your signs, settings and log live in `%USERPROFILE%\.gesture-control`.
+**What happens to the video?** It stays on your computer and is never saved or sent. With a phone as the camera, it only travels over your own Wi-Fi. For each sign the app keeps the coordinates of hand points, not a photo. Your signs, settings and log live in `%USERPROFILE%\.gesture-control`.
 
 **How do I know it is awake?** Reina sits in the corner of the screen. While she waves, the camera is on and the bar shows how long is left. When she dozes off, clap to wake her. The cross hides her until the next clap.
 
-**Is it heavy?** While waiting for a clap it used about 140 MB of memory and 0.1% CPU on my laptop. With the camera on, about 450 MB.
+**Can a video or a call wake it?** Clapcast checks how loud the speakers are at the moment of the clap, and ignores claps that come from them. It reads only the volume, never the sound. While another program uses the microphone, claps are ignored too, and you can change that in Settings.
+
+**Is it heavy?** While waiting for a clap it used about 140 MB of memory and 0.3% CPU on my laptop. With the camera on, about 450 MB.
 
 **What does Akira still worry about?**
 - Similar signs can be confused, and reliability in daily use is still being tested.
+- Ignoring claps from the speakers was tested on simulated claps, not yet in a real call.
 - Clapping over loud music was tested only on simulated sound: 33 claps out of 40 were heard.
 - It has run on one Windows 11 laptop so far. If you try it on yours, [tell me how it went](https://github.com/BDaaac/clapcast/issues).
 

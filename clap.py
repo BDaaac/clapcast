@@ -5,6 +5,9 @@
 
 Когда играет музыка или видео, тишины перед ударом нет. Тогда сравниваем только средние частоты,
 где хлопок громче всего, а баса нет, и требуем, чтобы он заметно выделялся над прошлой секундой.
+
+Хлопок из динамиков (звонок, видео) звучит как настоящий. Его выдаёт громкость динамиков:
+она подскочила как раз перед ударом.
 """
 from collections import deque
 
@@ -22,6 +25,9 @@ QUIET = 70              # блоков тишины до первого хлоп
 AFTER = 25              # и после второго: третьего удара быть не должно
 DRY, MIDDLE = 0.1, 0.15  # хлопок: доля звука через 10 мс после удара и доля средних частот
 DRY_PAIR, MIDDLE_PAIR = 0.05, 0.08      # одному из двух хлопков хватает и этого: он бывает сухим
+OUT_BEFORE, OUT_AFTER = 30, 4    # блоков до удара и после: Bluetooth-колонка отстаёт на 0,2-0,3 с
+OUT_LOUD = 0.03         # тише этого динамики микрофон не разбудят
+OUT_JUMP = 1.3          # во столько раз громче прошлой секунды: ровная музыка не мешает хлопать
 ALIKE = 3.0             # их громкость отличается не больше, чем во столько раз
 
 
@@ -33,6 +39,7 @@ class ClapDetector:
         self.floor = 0.005      # уровень фонового шума
         self.history = deque([0.0] * HISTORY, HISTORY)
         self.middle = deque([0.0] * HISTORY, HISTORY)   # то же, только средние частоты
+        self.output = deque([0.0] * (HISTORY + OUT_BEFORE + WINDOW + 1), HISTORY + OUT_BEFORE + WINDOW + 1)
         self.filter, self.tail = None, None
         self.noisy = False      # этот удар проверяем поверх музыки
         self.blocks = []        # звук с момента удара
@@ -49,8 +56,10 @@ class ClapDetector:
         self.first_peak = 0.0   # громкость первого из двух хлопков
         self.report = ""        # разбор последнего громкого звука, только в том блоке, где он закончен
 
-    def process(self, block):
-        """block: ~10 мс моно float32. True, если пора включать камеру."""
+    def process(self, block, output=0.0):
+        """block: ~10 мс моно float32. output: громкость динамиков сейчас, 0..1.
+        True, если пора включать камеру."""
+        self.output.append(output)
         rms = float(np.sqrt(np.mean(block ** 2)))
         peak = float(np.max(np.abs(block)))
         # в тихой комнате фильтр не нужен: не тратим процессор зря
@@ -67,6 +76,9 @@ class ClapDetector:
                 self.sure = self._is_clap(DRY, MIDDLE)
                 self.hit = self.sure or (self.double and self._is_clap(DRY_PAIR, MIDDLE_PAIR))
                 self.report = self._describe()
+                if self.hit and self._from_speakers():
+                    self.hit = self.sure = False
+                    self.report = "speakers " + self.report
                 self.blocks, self.levels = [], []
                 self.skip = 0 if self.double else REFRACTORY
         elif self.skip:
@@ -101,6 +113,13 @@ class ClapDetector:
             if self.lonely:
                 self.wake_at = self.now + AFTER
         self.lonely = rest > QUIET
+
+    def _from_speakers(self):
+        """Динамики сами только что выдали резкий звук громче всего, что играло до него."""
+        out = list(self.output)
+        hit = len(out) - len(self.blocks)
+        recent, past = out[hit - OUT_BEFORE:hit + OUT_AFTER], out[:hit - OUT_BEFORE]
+        return max(recent) > max(OUT_LOUD, OUT_JUMP * max(past[-HISTORY:]))
 
     def _alone(self, rms):
         """Перед хлопком тихо. Последний блок не смотрим: удар мог начаться в его конце."""

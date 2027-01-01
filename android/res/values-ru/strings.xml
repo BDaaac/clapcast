@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clapcast Camera</string>
+    <string name="waiting">Хррр… жду хлопок</string>
+    <string name="waiting_hint">Камера выключена. Она включится, когда вы хлопнете у компьютера.</string>
+    <string name="watching">Смотрю!</string>
+    <string name="watching_hint">Камера включена. Картинку получает только %1$s.</string>
+    <string name="pair">Подключите компьютер</string>
+    <string name="pair_hint">В Clapcast откройте «Настройки», «Подключить телефон» и введите там этот код.</string>
+    <string name="address">Нужна та же сеть Wi-Fi. Адрес телефона: %1$s</string>
+    <string name="no_wifi">Включите Wi-Fi: телефон и компьютер должны быть в одной сети.</string>
+    <string name="paired">Связан с %1$s</string>
+    <string name="add_computer">Другой компьютер</string>
+    <string name="hide_code">Спрятать код</string>
+    <string name="forget">Забыть компьютеры</string>
+    <string name="front">Камера: передняя</string>
+    <string name="back">Камера: задняя</string>
+    <string name="dark">Тёмный экран</string>
+    <string name="dark_hint">Нажмите, чтобы вернуть экран</string>
+    <string name="battery">Не усыплять приложение</string>
+    <string name="stop">Выключить</string>
+    <string name="start">Включить</string>
+    <string name="stopped">Выключено</string>
+    <string name="stopped_hint">Пока не включите, компьютер не сможет взять эту камеру.</string>
+    <string name="need_camera">Нужен доступ к камере</string>
+    <string name="need_camera_hint">Без него я не покажу компьютеру ваши руки.</string>
+    <string name="allow">Разрешить</string>
+    <string name="channel">Камера для компьютера</string>
+</resources>
