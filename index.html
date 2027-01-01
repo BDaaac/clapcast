@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clapcast: clap, show a sign, Windows obeys</title>
+<meta name="description" content="Free open-source Windows app. Clap, and the webcam wakes up. Show a hand sign, and your PC runs the command you picked. No cloud, no account.">
+<meta name="theme-color" content="#08090d">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clapcast">
+<meta property="og:title" content="Clapcast: clap, show a sign, Windows obeys">
+<meta property="og:description" content="Free open-source Windows app that wakes the webcam on a clap and runs commands by hand signs. Everything stays on your PC.">
+<meta property="og:url" content="https://bdaaac.github.io/clapcast/">
+<meta property="og:image" content="https://bdaaac.github.io/clapcast/assets/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Clapcast. Clap. Show a sign. Done. Hand signs for Windows.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="preload" href="assets/iris-listen.webp" as="image" type="image/webp" fetchpriority="high">
+<script>
+(function (d) {
+  var l = null;
+  try { l = localStorage.getItem('clapcast-lang'); } catch (e) {}
+  if (l !== 'en' && l !== 'ru') l = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
+  d.lang = l;
+  d.classList.add('js');
+})(document.documentElement);
+</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tour.css">
+<script src="main.js" defer></script>
+<script src="tour.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+</svg>
+
+<a class="skip" href="#main" data-t="skip">Skip to content</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#hero" aria-label="Clapcast" data-ta="aria-label:logo"><span>Clapcast</span></a>
+    <a class="gh" href="https://github.com/BDaaac/clapcast" aria-label="Clapcast on GitHub" data-ta="aria-label:gh"><svg width="22" height="22" aria-hidden="true"><use href="#i-github"/></svg></a>
+    <nav aria-label="Sections" data-ta="aria-label:nav">
+      <a class="wide" href="#screens" data-t="nav.screens">Screens</a>
+      <a class="wide" href="#commands" data-t="nav.commands">Commands</a>
+      <a class="wide" href="#tour" data-t="nav.tour">Tour</a>
+      <a class="wide" href="#faq" data-t="nav.faq">FAQ</a>
+      <a href="#download" data-t="nav.download">Download</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language" data-ta="aria-label:lang">
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="false">RU</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="hero" data-state="listen">
+  <div class="hero-text">
+    <h1><span class="h-small" data-t="hero.small">Clap. Show a sign.</span> <span class="h-big" data-t="hero.big">Windows obeys.</span></h1>
+    <p class="lead" data-t="hero.lead">Clapcast sits in your tray with the camera off and listens for a clap. Then it wakes the webcam, reads your hand, runs the command you picked, and goes back to sleep.</p>
+    <div class="btns">
+      <a class="btn btn-y" href="https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip"><i><svg aria-hidden="true"><use href="#i-down"/></svg></i><span data-t="hero.dl">Download for Windows</span></a>
+      <a class="btn btn-o" href="#tour"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i><span data-t="hero.tour">Try it here first</span></a>
+    </div>
+    <p class="small" data-t="hero.note">Free and open source. No cloud, no account, no gloves required.</p>
+  </div>
+
+  <div class="stage" data-anim>
+    <div class="rays" aria-hidden="true"></div>
+    <svg class="ring" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
+      <defs><path id="ring-path" d="M400 400m-344 0a344 344 0 1 1 688 0a344 344 0 1 1 -688 0"/></defs>
+      <g class="ring-spin">
+        <circle cx="400" cy="400" r="396" class="ring-line"/>
+        <circle cx="400" cy="400" r="328" class="ring-line"/>
+        <text class="ring-text"><textPath href="#ring-path" textLength="2140" lengthAdjust="spacing" data-t="ring">CLAP • SIGN • DONE • CLAP • SIGN • DONE • CLAP • SIGN • DONE • </textPath></text>
+      </g>
+    </svg>
+    <img class="who who-listen" src="assets/iris-listen.webp" width="760" height="1140" alt="Iris in a yellow jacket, a hand to her ear, listening for a clap" data-ta="alt:alt.listen" fetchpriority="high">
+    <img class="who who-clap" data-src="assets/iris-clap.webp" width="760" height="1140" alt="">
+    <img class="who who-win" data-src="assets/iris-win.webp" width="760" height="1140" alt="">
+    <p class="shout shout-hero" aria-hidden="true"><span class="s-listen" data-t="st.listen">Clap for me</span><span class="s-clap" data-t="st.clap">Clap!</span><span class="s-win" data-t="st.win">Heard you!</span></p>
+    <button class="clap" type="button" id="clap"><span data-t="clap">Clap here</span></button>
+    <div class="tv" aria-hidden="true">
+      <div class="tv-a"><b data-t="tv.mic">CH 01 MICROPHONE</b><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="tv-b"><b data-t="tv.cam">CH 02 CAMERA</b><img data-src="assets/hand-palm.webp" width="200" height="200" alt=""><div class="left"><i></i></div></div>
+    </div>
+    <p class="sr" role="status" id="clap-status"></p>
+  </div>
+</section>
+
+<section class="rail" id="screens" aria-labelledby="h-screens">
+  <div class="rail-pin">
+    <div class="ghost" data-anim aria-hidden="true"><div data-ghost="g.screens">SCREENS SCREENS SCREENS SCREENS SCREENS SCREENS </div></div>
+    <div class="rail-head wrap">
+      <h2 id="h-screens" data-t="screens.h">The real thing</h2>
+      <p data-t="screens.p">Real screens from the app. It speaks English and Russian and starts in the language of your Windows.</p>
+    </div>
+    <div class="rail-view" role="region" aria-labelledby="h-screens">
+      <ul class="rail-track">
+        <li class="shot" style="--r:1400/863"><img data-shot="wait" src="assets/wait-en.webp" width="1200" height="740" loading="lazy" alt="Main window waiting for a clap: microphone on, camera off" data-ta="alt:shot.wait.a"><p><b data-t="shot.wait.t">Waiting.</b> <span data-t="shot.wait.p">The microphone is on, the camera is off.</span></p></li>
+        <li class="shot" style="--r:1400/863"><img data-shot="active" src="assets/active-en.webp" width="1200" height="740" loading="lazy" alt="Main window with the camera on: Show a sign" data-ta="alt:shot.active.a"><p><b data-t="shot.active.t">Watching.</b> <span data-t="shot.active.p">You clapped. Reina wants to see a hand.</span></p></li>
+        <li class="shot" style="--r:1400/863"><img data-shot="done" src="assets/done-en.webp" width="1200" height="740" loading="lazy" alt="Main window after a command: Done!" data-ta="alt:shot.done.a"><p><b data-t="shot.done.t">Done.</b> <span data-t="shot.done.p">Palm, fist, and every tab is gone. On purpose this time.</span></p></li>
+        <li class="shot" style="--r:1400/863"><img data-shot="pause" src="assets/pause-en.webp" width="1200" height="740" loading="lazy" alt="Main window on pause: microphone and camera both off" data-ta="alt:shot.pause.a"><p><b data-t="shot.pause.t">Paused.</b> <span data-t="shot.pause.p">Microphone and camera both off. Applaud all you like.</span></p></li>
+        <li class="shot" style="--r:925/876"><img data-shot="editor" src="assets/editor-en.webp" width="860" height="814" loading="lazy" alt="Sign editor: two poses, a command and a name" data-ta="alt:shot.editor.a"><p><b data-t="shot.editor.t">Sign editor.</b> <span data-t="shot.editor.p">Poses in, command out.</span></p></li>
+        <li class="shot shot-set" style="--r:790/1061"><img data-shot="settings" src="assets/settings-en.webp" width="700" height="940" loading="lazy" alt="Settings: microphone level, clap threshold, camera, shortcuts" data-ta="alt:shot.settings.a"><p><b data-t="shot.settings.t">Settings.</b> <span data-t="shot.settings.p">Clap 3 times, it learns your clap.</span></p></li>
+        <li class="shot shot-phone">
+          <div class="phone-row">
+            <div class="phone" role="img" aria-label="Clapcast Camera on an Android phone: Reina asleep, pairing code 151 423" data-ta="aria-label:phone.a">
+              <div class="phone-in" aria-hidden="true">
+                <span class="phone-cam"></span>
+                <img src="assets/reina-asleep.webp" width="420" height="420" loading="lazy" alt="">
+                <strong data-t="phone.zzz">Zzz… waiting for a clap</strong>
+                <em data-t="phone.off">The camera is off.</em>
+                <span class="phone-pair"><small data-t="phone.pair">Connect the computer</small><b>151 423</b></span>
+              </div>
+            </div>
+            <div class="phone-text">
+              <span class="tag" data-t="soon">Coming soon</span>
+              <h3 data-t="phone.h">No webcam? There's one in your pocket</h3>
+              <p data-t="phone.p">Clapcast Camera is an Android app that turns the phone into the camera. Pair it once with a 6-digit code over your home Wi-Fi. The picture travels encrypted, and the phone's camera is on only while the PC is awake.</p>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div class="rail-bar" aria-hidden="true"><i></i></div>
+  </div>
+</section>
+
+<section class="spells" id="commands" aria-labelledby="h-spells">
+  <div class="ghost" data-anim aria-hidden="true"><div data-ghost="g.commands">COMMANDS COMMANDS COMMANDS COMMANDS COMMANDS COMMANDS </div></div>
+  <div class="spells-foot wrap">
+    <div>
+      <h2 id="h-spells" data-t="spells.h">What you can cast</h2>
+      <p data-t="spells.p">Film a pose with the camera or load a photo, chain several poses if you like, and bind them to any of these. <kbd>Ctrl+Alt+G</kbd> wakes the camera without a clap, for libraries and sleeping roommates. <kbd>Ctrl+Alt+H</kbd> shows all your signs.</p>
+    </div>
+    <div class="arrows">
+      <button type="button" class="round" id="prev" aria-label="Previous commands" data-ta="aria-label:prev"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <button type="button" class="round" id="next" aria-label="Next commands" data-ta="aria-label:next"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
+  </div>
+  <div class="deck" id="deck" tabindex="0" role="region" aria-labelledby="h-spells">
+    <ul>
+      <li class="card">
+        <div class="art art-win" data-anim aria-hidden="true"><i class="w w1"></i><i class="w w2"></i><i class="w w3"></i><span class="signs"><img src="assets/hand-palm.webp" width="200" height="200" loading="lazy" alt=""><img src="assets/hand-fist.webp" width="200" height="200" loading="lazy" alt=""></span></div>
+        <h3 data-t="c.win.h">Windows</h3><p data-t="c.win.p">Minimize all, close, maximize, snap to a side, switch window or desktop.</p>
+      </li>
+      <li class="card">
+        <div class="art art-web" aria-hidden="true"><div class="tabs"><i></i><i></i><i></i><i></i></div><span class="signs"><img src="assets/hand-miss.webp" width="200" height="200" loading="lazy" alt=""></span></div>
+        <h3 data-t="c.web.h">Browser</h3><p data-t="c.web.p">Close, reopen, open, switch or refresh a tab. Or close all tabs and start a new life.</p>
+      </li>
+      <li class="card">
+        <div class="art" aria-hidden="true"><img class="cut" src="assets/cut-wake.webp" width="900" height="579" loading="lazy" alt=""></div>
+        <h3 data-t="c.med.h">Media</h3><p data-t="c.med.p">Play or pause, next and previous track, volume, mute.</p>
+      </li>
+      <li class="card">
+        <div class="art" aria-hidden="true"><img class="cut" src="assets/cut-step.webp" width="900" height="506" loading="lazy" alt=""></div>
+        <h3 data-t="c.sys.h">System</h3><p data-t="c.sys.p">Screenshot, lock, voice typing, Explorer, next and previous slide.</p>
+      </li>
+      <li class="card">
+        <div class="art art-nap" aria-hidden="true"><img src="assets/reina-asleep.webp" width="420" height="420" loading="lazy" alt=""><b>Zzz…</b></div>
+        <h3 data-t="c.app.h">Clapcast itself</h3><p data-t="c.app.p">Sleep until the next clap, or pause and mute the microphone too.</p>
+      </li>
+      <li class="card">
+        <div class="art art-own" aria-hidden="true"><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>?</kbd></span><span class="typed" data-t="c.own.typed">Best regards,</span></div>
+        <h3 data-t="c.own.h">Your own</h3><p data-t="c.own.p">Open a site, file or program, press a shortcut, type a text.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="cast wrap" id="cast" aria-labelledby="h-cast">
+  <h2 id="h-cast" data-t="cast.h">Meet the cast</h2>
+  <div class="cast-row">
+    <article class="hero-card c-iris">
+      <div class="pic"><img src="assets/iris-clap.webp" width="760" height="1140" loading="lazy" alt="Iris: red hair, yellow jacket, headphones, palms together" data-ta="alt:iris.a"></div>
+      <p class="plate" data-t="iris.s">Hears the clap</p>
+      <h3 data-t="iris.h">Iris is the microphone</h3>
+      <p data-t="iris.p">She tells a clap from speech, typing and music by its sound: sharp, short, noisy and alone.</p>
+    </article>
+    <article class="hero-card c-reina">
+      <div class="pic"><img src="assets/reina-next.webp" width="640" height="960" loading="lazy" alt="Reina: dark ponytail, white coat, a fist in a pink glove" data-ta="alt:reina.a"></div>
+      <p class="plate" data-t="reina.s">Reads your hands</p>
+      <h3 data-t="reina.h">Reina is the camera</h3>
+      <p data-t="reina.p">She compares 21 points of your hand with the signs you saved, and keeps track of you when other people are in the frame.</p>
+    </article>
+    <article class="hero-card c-akira">
+      <div class="pic"><img src="assets/akira-tangle.webp" width="640" height="960" loading="lazy" alt="Akira: messy pale hair, crooked glasses, tangled in cables" data-ta="alt:akira.a"></div>
+      <p class="plate" data-t="akira.s">Panics for you</p>
+      <h3 data-t="akira.h">Akira is the error handler</h3>
+      <p data-t="akira.p">Camera busy? No window to close? He says exactly what went wrong. He is not calm about it.</p>
+    </article>
+  </div>
+</section>
+
+<section id="tour" class="tour wrap" aria-labelledby="h-tour">
+  <div class="tour-head">
+    <h2 id="h-tour" data-t="tour.h">Quick tour</h2>
+    <p data-t="tour.p">A copy of the app you can click. Your windows are safe: here the signs only pretend.</p>
+  </div>
+  <div id="tour-app"></div>
+  <noscript><p>The clickable copy needs JavaScript. The screens above do not.</p></noscript>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="h-faq">
+  <div class="ghost" data-anim aria-hidden="true"><div data-ghost="g.faq">QUESTIONS QUESTIONS QUESTIONS QUESTIONS QUESTIONS </div></div>
+  <div class="faq-in wrap">
+    <div class="faq-side">
+      <h2 id="h-faq" data-t="faq.h">Fair questions</h2>
+      <img src="assets/reina-hush.webp" width="640" height="960" loading="lazy" alt="Reina with a finger to her lips" data-ta="alt:hush.a">
+    </div>
+    <div class="faq-list">
+      <details open><summary data-t="q1">Is it always listening? Is it recording me?</summary><div data-t="a1"><p>It listens for one thing: a clap. While it waits, the camera is off. Sound and video are processed on your computer, and the video is never saved or sent.</p><p>For each sign the app keeps the coordinates of hand points, not a photo. Pause switches the microphone off too.</p></div></details>
+      <details><summary data-t="q2">Why does Windows show a blue warning?</summary><div data-t="a2"><p>The file isn't signed, so SmartScreen may not recognise it. If you trust it, choose <b>More info</b>, then <b>Run anyway</b>.</p><p>If you'd rather not, read the code and <a href="https://github.com/BDaaac/clapcast#run-from-source">run it from source</a>. You need Python 3.12.</p></div></details>
+      <details><summary data-t="q3">How do I add my own sign?</summary><div data-t="a3"><p>Press <b>New gesture</b> and hold a pose in front of the camera, or load a photo of your hand. Add more poses if you want a chain, like a palm and then a fist. Pick a command, save, done.</p><p>Keep your signs different from each other: similar ones can be confused.</p></div></details>
+      <details><summary data-t="q4">What if someone else is in the frame?</summary><div data-t="a4"><p>Reina picks one person and follows them, so your colleague's waving doesn't count. If she can't tell who is in charge, she asks you to raise a palm.</p></div></details>
+      <details><summary data-t="q5">A door slams and the camera wakes up. Now what?</summary><div data-t="a5"><p>In Settings, press <b>Clap 3 times</b> and clap the way you usually do: the app sets the threshold for you. If your home is still noisy, turn on the <b>double clap</b>, and a single bang won't be enough.</p><p>If it does wake up by mistake, the camera turns itself off when it sees no signs.</p></div></details>
+      <details><summary data-t="q6">Is it heavy?</summary><div data-t="a6"><p>While waiting for a clap it used about 140 MB of memory and 0.1% CPU on the author's laptop. With the camera on, about 450 MB. Unpacked, the program takes about 320 MB of disk.</p></div></details>
+      <details><summary data-t="q7">What is still shaky?</summary><div data-t="a7"><p>This is the first version. It has run on one Windows 11 laptop so far, and daily reliability is still being tested. Clapping over loud music was tested only on simulated sound: 33 claps out of 40 were heard.</p><p>If you try it on your PC, <a href="https://github.com/BDaaac/clapcast/issues">tell us how it went</a>.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="dl" id="download" aria-labelledby="h-dl">
+  <div class="ghost ghost-y" data-anim aria-hidden="true"><div data-ghost="g.dl">DOWNLOAD DOWNLOAD DOWNLOAD DOWNLOAD DOWNLOAD </div></div>
+  <div class="wrap">
+    <h2 id="h-dl" data-t="dl.h">Your hands are ready</h2>
+    <div class="dl-row">
+      <article class="os os-win">
+        <h3>Windows</h3>
+        <p data-t="dl.win.p">You need a webcam and a microphone. Nothing to install.</p>
+        <ol>
+          <li data-t="dl.s1">Unzip the archive.</li>
+          <li data-t="dl.s2">Open the <code>clapcast</code> folder and run <code>Clapcast.exe</code>.</li>
+          <li data-t="dl.s3">Clap.</li>
+        </ol>
+        <a class="btn btn-ink" href="https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip"><i><svg aria-hidden="true"><use href="#i-down"/></svg></i><span data-t="dl.zip">Download the zip</span></a>
+        <a class="src" href="https://github.com/BDaaac/clapcast" data-t="dl.src">View the source</a>
+      </article>
+      <div class="dl-who" aria-hidden="true"><img src="assets/iris-win.webp" width="760" height="1140" loading="lazy" alt=""></div>
+      <article class="os os-and">
+        <span class="tag" data-t="soon">Coming soon</span>
+        <h3>Android</h3>
+        <p data-t="dl.and.p">Clapcast Camera: your phone becomes the webcam. It works together with the Windows app, not instead of it.</p>
+        <ul>
+          <li data-t="dl.a1">Pairing with a 6-digit code</li>
+          <li data-t="dl.a2">Home Wi-Fi only, encrypted</li>
+          <li data-t="dl.a3">Camera on only while the PC is awake</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="hello wrap" id="community" aria-labelledby="h-hello">
+  <h2 id="h-hello" data-t="hi.h">Applause is accepted on GitHub</h2>
+  <p data-t="hi.p">Clapcast is open source under the MIT license. A star helps others find it. A bug report helps Akira sleep.</p>
+  <div class="btns">
+    <a class="btn btn-p" href="https://github.com/BDaaac/clapcast"><i><svg aria-hidden="true"><use href="#i-github"/></svg></i><span data-t="hi.star">Star it on GitHub</span></a>
+    <a class="btn btn-o" href="https://github.com/BDaaac/clapcast/issues"><i><b aria-hidden="true">!</b></i><span data-t="hi.issue">Report a problem</span></a>
+  </div>
+  <img src="assets/akira-tangle.webp" width="640" height="960" loading="lazy" alt="">
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="logo" href="#hero" aria-label="Clapcast" data-ta="aria-label:logo"><span>Clapcast</span></a>
+      <p data-t="foot.p">Hand and face tracking: MediaPipe. Screen font: Handjet, SIL Open Font License. The characters were drawn with an AI image model.</p>
+    </div>
+    <nav aria-label="Footer" data-ta="aria-label:foot.nav">
+      <a href="#screens" data-t="nav.screens">Screens</a>
+      <a href="#commands" data-t="nav.commands">Commands</a>
+      <a href="#tour" data-t="nav.tour">Tour</a>
+      <a href="#faq" data-t="nav.faq">FAQ</a>
+      <a href="https://github.com/BDaaac/clapcast">GitHub</a>
+      <a href="https://github.com/BDaaac/clapcast/issues" data-t="foot.issues">Issues</a>
+      <a href="https://github.com/BDaaac/clapcast/blob/main/LICENSE" data-t="foot.mit">MIT license</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
