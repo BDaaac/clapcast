@@ -10,6 +10,8 @@ No cloud, no account, no gloves required.
 
 **[⬇ Download for Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · first version, free, no install
 
+**[Website](https://bdaaac.github.io/clapcast/)** · a live demo you can click, or clap at
+
 <a name="t-try"><img src="docs/images/en/title-try.webp" width="100%" alt="Try it right here"></a>
 
 You don't have to install anything yet. This page can hear you too. Sort of.

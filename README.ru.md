@@ -10,6 +10,8 @@ Clapcast сидит в трее с выключенной камерой и жд
 
 **[⬇ Скачать для Windows](https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip)** · первая версия, бесплатно, без установки
 
+**[Сайт](https://bdaaac.github.io/clapcast/)** · живое демо: можно нажимать, а можно и хлопнуть
+
 <a name="t-try"><img src="docs/images/ru/title-try.webp" width="100%" alt="Попробуй прямо здесь"></a>
 
 Устанавливать пока ничего не надо. Эта страница тоже тебя слышит. Ну, почти.
