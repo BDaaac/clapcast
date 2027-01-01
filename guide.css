@@ -1,0 +1,25 @@
+.guide { max-width: 860px; margin: 0 auto; padding: 72px 24px 110px; font-size: 1.1rem; line-height: 1.65; }
+.top .lang { margin-left: auto; }
+.guide h1 { font-size: clamp(2.2rem, 5.4vw, 4rem); line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.guide h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; margin: 2.2em 0 .6em; }
+.guide p + p { margin-top: .9em; }
+.guide .lead { margin: 0; max-width: none; font-size: 1.28rem; line-height: 1.5; color: var(--paper); }
+.guide .note { margin-top: 16px; color: var(--dim); font-size: .95rem; }
+.guide-shot { width: 100%; border-radius: 22px; margin: 34px 0 38px; }
+.guide a:not(.btn) { text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.guide a:not(.btn):hover { color: var(--yellow); }
+.guide :is(ol, ul) { display: grid; gap: 14px; }
+.guide li { position: relative; padding-left: 44px; }
+.guide ul li { padding-left: 28px; }
+.guide ol { counter-reset: s; }
+.guide ol li { counter-increment: s; }
+.guide ol li::before { content: counter(s); position: absolute; left: 0; top: .1em; width: 28px; height: 28px; display: grid; place-items: center; background: var(--yellow); color: var(--ink); font: 600 1.25rem/1 var(--tv); transform: skewX(var(--lean)); }
+.guide ul li::before { content: ""; position: absolute; left: 0; top: .58em; width: 12px; height: 12px; background: var(--yellow); transform: skewX(var(--lean)); }
+.guide .table { overflow-x: auto; }
+.guide table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .98rem; line-height: 1.4; }
+.guide :is(th, td) { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); }
+.guide thead th { color: var(--dim); font-weight: 600; font-size: .9rem; }
+.guide tbody tr:first-child :is(th, td) { color: var(--yellow); }
+.guide .btns { margin-top: 56px; }
+.guide-back { padding-left: 26px; }
+@media (max-width: 640px) { .guide { padding-top: 44px; font-size: 1.03rem; } .guide .lead { font-size: 1.14rem; } .guide-back { justify-content: center; } }

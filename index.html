@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clapcast: clap, show a sign, Windows obeys</title>
+<title>Clapcast: control Windows with hand gestures and a clap</title>
 <meta name="description" content="Free open-source Windows app. Clap, and the webcam wakes up. Show a hand sign, and your PC runs the command you picked. No cloud, no account.">
+<link rel="canonical" href="https://bdaaac.github.io/clapcast/">
+<link rel="alternate" hreflang="en" href="https://bdaaac.github.io/clapcast/">
+<link rel="alternate" hreflang="ru" href="https://bdaaac.github.io/clapcast/ru/">
+<link rel="alternate" hreflang="x-default" href="https://bdaaac.github.io/clapcast/">
 <meta name="theme-color" content="#08090d">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Clapcast">
-<meta property="og:title" content="Clapcast: clap, show a sign, Windows obeys">
+<meta property="og:title" content="Clapcast: control Windows with hand gestures and a clap">
 <meta property="og:description" content="Free open-source Windows app that wakes the webcam on a clap and runs commands by hand signs. Everything stays on your PC.">
 <meta property="og:url" content="https://bdaaac.github.io/clapcast/">
 <meta property="og:image" content="https://bdaaac.github.io/clapcast/assets/og.jpg">
@@ -23,17 +27,18 @@
 <link rel="preload" href="assets/iris-listen.webp" as="image" type="image/webp" fetchpriority="high">
 <script>
 (function (d) {
+  d.classList.add('js');
   var l = null;
   try { l = localStorage.getItem('clapcast-lang'); } catch (e) {}
-  if (l !== 'en' && l !== 'ru') l = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
-  d.lang = l;
-  d.classList.add('js');
+  if (!l) l = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
+  if (l === 'ru') location.replace('ru/' + location.hash);
 })(document.documentElement);
 </script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tour.css">
 <script src="main.js" defer></script>
 <script src="tour.js" defer></script>
+<!--ld--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"Clapcast","url":"https://bdaaac.github.io/clapcast/","description":"Free open-source Windows app. Clap, and the webcam wakes up. Show a hand sign, and your PC runs the command you picked. No cloud, no account.","inLanguage":["en","ru"],"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows","softwareVersion":"1.0.0","downloadUrl":"https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip","license":"https://github.com/BDaaac/clapcast/blob/main/LICENSE","isAccessibleForFree":true,"image":"https://bdaaac.github.io/clapcast/assets/og.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":["https://github.com/BDaaac/clapcast"]},{"@type":"FAQPage","url":"https://bdaaac.github.io/clapcast/#faq","inLanguage":"en","mainEntity":[{"@type":"Question","name":"Is it always listening? Is it recording me?","acceptedAnswer":{"@type":"Answer","text":"It listens for one thing: a clap. While it waits, the camera is off. Sound and video are processed on your computer, and the video is never saved or sent. For each sign the app keeps the coordinates of hand points, not a photo. Pause switches the microphone off too."}},{"@type":"Question","name":"Why does Windows show a blue warning?","acceptedAnswer":{"@type":"Answer","text":"The file isn't signed, so SmartScreen may not recognise it. If you trust it, choose More info, then Run anyway. If you'd rather not, read the code and run it from source. You need Python 3.12."}},{"@type":"Question","name":"How do I add my own sign?","acceptedAnswer":{"@type":"Answer","text":"Press New gesture and hold a pose in front of the camera, or load a photo of your hand. Add more poses if you want a chain, like a palm and then a fist. Pick a command, save, done. Keep your signs different from each other: similar ones can be confused."}},{"@type":"Question","name":"What if someone else is in the frame?","acceptedAnswer":{"@type":"Answer","text":"Reina picks one person and follows them, so your colleague's waving doesn't count. If she can't tell who is in charge, she asks you to raise a palm."}},{"@type":"Question","name":"A door slams and the camera wakes up. Now what?","acceptedAnswer":{"@type":"Answer","text":"In Settings, press Clap 3 times and clap the way you usually do: the app sets the threshold for you. If your home is still noisy, turn on the double clap, and a single bang won't be enough. If it does wake up by mistake, the camera turns itself off when it sees no signs."}},{"@type":"Question","name":"Is it heavy?","acceptedAnswer":{"@type":"Answer","text":"While waiting for a clap it used about 140 MB of memory and 0.1% CPU on the author's laptop. With the camera on, about 450 MB. Unpacked, the program takes about 320 MB of disk."}},{"@type":"Question","name":"What is still shaky?","acceptedAnswer":{"@type":"Answer","text":"This is the first version. It has run on one Windows 11 laptop so far, and daily reliability is still being tested. Clapping over loud music was tested only on simulated sound: 33 claps out of 40 were heard. If you try it on your PC, tell us how it went."}}]}]}</script><!--/ld-->
 </head>
 <body>
 <svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
@@ -58,8 +63,8 @@
       <a href="#download" data-t="nav.download">Download</a>
     </nav>
     <div class="lang" role="group" aria-label="Language" data-ta="aria-label:lang">
-      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="false">RU</button>
+      <a href="./" hreflang="en" lang="en" aria-label="English" aria-current="true">EN</a>
+      <a href="ru/" hreflang="ru" lang="ru" aria-label="Русский">RU</a>
     </div>
   </div>
 </header>
@@ -284,6 +289,7 @@
       <a href="#commands" data-t="nav.commands">Commands</a>
       <a href="#tour" data-t="nav.tour">Tour</a>
       <a href="#faq" data-t="nav.faq">FAQ</a>
+      <a href="guide/" data-t="nav.guide">Gesture control guide</a>
       <a href="https://github.com/BDaaac/clapcast">GitHub</a>
       <a href="https://github.com/BDaaac/clapcast/issues" data-t="foot.issues">Issues</a>
       <a href="https://github.com/BDaaac/clapcast/blob/main/LICENSE" data-t="foot.mit">MIT license</a>

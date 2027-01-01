@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var ART = "assets/tour/";
+  var ART = (document.documentElement.dataset.base || "") + "assets/tour/";
   var AFTER_SIGN = 10000;   // после команды камера ждёт ещё 10 секунд
   var AFTER_CLAP = 20000;   // после хлопка в демо даём время прочитать кнопки
   var MIC_LIMIT = 15000;
