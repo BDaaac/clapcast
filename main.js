@@ -10,11 +10,6 @@
     ? { on: 'Слышу! Камера включена.', off: 'Камера выключена. Жду хлопок.' }
     : { on: 'Heard you! The camera is on.', off: 'The camera is off. Waiting for a clap.' };
 
-  /* ---------- remember the chosen language ---------- */
-  $$('.lang a').forEach(a => a.addEventListener('click', () => {
-    try { localStorage.setItem('clapcast-lang', a.hreflang); } catch { /* private mode */ }
-  }));
-
   /* ---------- hero: she listens, you clap ---------- */
   const hero = $('#hero');
   const status = $('#clap-status');

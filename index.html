@@ -25,15 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="preload" href="assets/iris-listen.webp" as="image" type="image/webp" fetchpriority="high">
-<script>
-(function (d) {
-  d.classList.add('js');
-  var l = null;
-  try { l = localStorage.getItem('clapcast-lang'); } catch (e) {}
-  if (!l) l = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
-  if (l === 'ru') location.replace('ru/' + location.hash);
-})(document.documentElement);
-</script>
+<script>document.documentElement.classList.add('js');</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tour.css">
 <script src="main.js" defer></script>
