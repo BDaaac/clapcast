@@ -126,7 +126,7 @@ h1 { font-weight: 800; letter-spacing: -.045em; line-height: .98; }
 @keyframes level { to { transform: scaleY(.34); } }
 
 /* rail of screens */
-:lang(ru) .shot-set { --r: 700/833 !important; }
+:lang(ru) .shot-set { --r: 700/890 !important; }
 .rail { padding: 90px 0 30px; }
 .rail-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 60px; }
 .rail-head p { max-width: 31em; color: var(--dim); }

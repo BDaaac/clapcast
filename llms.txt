@@ -2,7 +2,7 @@
 
 > Free open-source Windows app. A clap wakes the webcam, a hand sign runs the command you picked, then the camera turns itself off.
 
-- Platform: Windows. Tested so far on one Windows 11 laptop. Version 1.1.0.
+- Platform: Windows. Tested so far on one Windows 11 laptop. Version 1.1.1.
 - Price and license: free, MIT.
 - Needs: a microphone and a webcam, or an Android 8+ phone as the camera (Clapcast Camera app, home Wi-Fi, encrypted). No installation: unzip and run Clapcast.exe (about 320 MB unpacked).
 - Signs: your own, from the camera or a photo, including chains of several poses.
