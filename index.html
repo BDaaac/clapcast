@@ -51,9 +51,9 @@
     <a class="logo" href="#hero" aria-label="Clapcast" data-ta="aria-label:logo"><span>Clapcast</span></a>
     <a class="gh" href="https://github.com/BDaaac/clapcast" aria-label="Clapcast on GitHub" data-ta="aria-label:gh"><svg width="22" height="22" aria-hidden="true"><use href="#i-github"/></svg></a>
     <nav aria-label="Sections" data-ta="aria-label:nav">
+      <a class="wide" href="#tour" data-t="nav.tour">Tour</a>
       <a class="wide" href="#screens" data-t="nav.screens">Screens</a>
       <a class="wide" href="#commands" data-t="nav.commands">Commands</a>
-      <a class="wide" href="#tour" data-t="nav.tour">Tour</a>
       <a class="wide" href="#faq" data-t="nav.faq">FAQ</a>
       <a href="#download" data-t="nav.download">Download</a>
     </nav>
@@ -67,14 +67,15 @@
 <main id="main">
 
 <section class="hero" id="hero" data-state="listen">
+  <div class="flood" aria-hidden="true"></div>
   <div class="hero-text">
     <h1><span class="h-small" data-t="hero.small">Clap. Show a sign.</span> <span class="h-big" data-t="hero.big">Windows obeys.</span></h1>
-    <p class="lead" data-t="hero.lead">Clapcast sits in your tray with the camera off and listens for a clap. Then it wakes the webcam, reads your hand, runs the command you picked, and goes back to sleep.</p>
+    <p class="lead" data-t="hero.lead">Your webcam sleeps until you clap. Then it reads your hand sign and runs the command you picked.</p>
     <div class="btns">
       <a class="btn btn-y" href="https://github.com/BDaaac/clapcast/releases/latest/download/clapcast-windows.zip"><i><svg aria-hidden="true"><use href="#i-down"/></svg></i><span data-t="hero.dl">Download for Windows</span></a>
       <a class="btn btn-o" href="#tour"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i><span data-t="hero.tour">Try it here first</span></a>
     </div>
-    <p class="small" data-t="hero.note">Free and open source. No cloud, no account, no gloves required.</p>
+    <p class="small" data-t="hero.note">Free and open source. No cloud, no account.</p>
   </div>
 
   <div class="stage" data-anim>
@@ -82,15 +83,13 @@
     <svg class="ring" viewBox="0 0 800 800" aria-hidden="true" focusable="false">
       <defs><path id="ring-path" d="M400 400m-344 0a344 344 0 1 1 688 0a344 344 0 1 1 -688 0"/></defs>
       <g class="ring-spin">
-        <circle cx="400" cy="400" r="396" class="ring-line"/>
-        <circle cx="400" cy="400" r="328" class="ring-line"/>
         <text class="ring-text"><textPath href="#ring-path" textLength="2140" lengthAdjust="spacing" data-t="ring">CLAP • SIGN • DONE • CLAP • SIGN • DONE • CLAP • SIGN • DONE • </textPath></text>
       </g>
     </svg>
     <img class="who who-listen" src="assets/iris-listen.webp" width="760" height="1140" alt="Iris in a yellow jacket, a hand to her ear, listening for a clap" data-ta="alt:alt.listen" fetchpriority="high">
     <img class="who who-clap" data-src="assets/iris-clap.webp" width="760" height="1140" alt="">
     <img class="who who-win" data-src="assets/iris-win.webp" width="760" height="1140" alt="">
-    <p class="shout shout-hero" aria-hidden="true"><span class="s-listen" data-t="st.listen">Clap for me</span><span class="s-clap" data-t="st.clap">Clap!</span><span class="s-win" data-t="st.win">Heard you!</span></p>
+    <p class="shout shout-hero" aria-hidden="true"><span class="s-clap" data-t="st.clap">Clap!</span><span class="s-win" data-t="st.win">Heard you!</span></p>
     <button class="clap" type="button" id="clap"><span data-t="clap">Clap here</span></button>
     <div class="tv" aria-hidden="true">
       <div class="tv-a"><b data-t="tv.mic">CH 01 MICROPHONE</b><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -100,9 +99,45 @@
   </div>
 </section>
 
+<section class="cast" id="cast" aria-labelledby="h-cast">
+  <h2 class="sr" id="h-cast" data-t="cast.h">Meet the cast</h2>
+  <article class="sheet c-iris">
+    <div class="sheet-text">
+      <p class="sheet-word" data-t="iris.s">Hears the clap</p>
+      <h3 data-t="iris.h">Iris is the microphone</h3>
+      <p data-t="iris.p">She tells a clap from speech, typing and music by its sound: sharp, short, noisy and alone.</p>
+    </div>
+    <img src="assets/iris-clap.webp" width="760" height="1140" loading="lazy" alt="Iris: red hair, yellow jacket, headphones, palms together" data-ta="alt:iris.a">
+  </article>
+  <article class="sheet c-reina">
+    <div class="sheet-text">
+      <p class="sheet-word" data-t="reina.s">Reads your hands</p>
+      <h3 data-t="reina.h">Reina is the camera</h3>
+      <p data-t="reina.p">She compares 21 points of your hand with the signs you saved, and keeps track of you when other people are in the frame.</p>
+    </div>
+    <img src="assets/reina-next.webp" width="640" height="960" loading="lazy" alt="Reina: dark ponytail, white coat, a fist in a pink glove" data-ta="alt:reina.a">
+  </article>
+  <article class="sheet c-akira">
+    <div class="sheet-text">
+      <p class="sheet-word" data-t="akira.s">Panics for you</p>
+      <h3 data-t="akira.h">Akira is the error handler</h3>
+      <p data-t="akira.p">Camera busy? No window to close? He says exactly what went wrong. He is not calm about it.</p>
+    </div>
+    <img src="assets/akira-tangle.webp" width="640" height="960" loading="lazy" alt="Akira: messy pale hair, crooked glasses, tangled in cables" data-ta="alt:akira.a">
+  </article>
+</section>
+
+<section id="tour" class="tour wrap" aria-labelledby="h-tour">
+  <div class="tour-head">
+    <h2 id="h-tour" data-t="tour.h">Quick tour</h2>
+    <p data-t="tour.p">A copy of the app you can click. Your windows are safe: here the signs only pretend.</p>
+  </div>
+  <div id="tour-app"></div>
+  <noscript><p>The clickable copy needs JavaScript. The screens above do not.</p></noscript>
+</section>
+
 <section class="rail" id="screens" aria-labelledby="h-screens">
   <div class="rail-pin">
-    <div class="ghost" data-anim aria-hidden="true"><div data-ghost="g.screens">SCREENS SCREENS SCREENS SCREENS SCREENS SCREENS </div></div>
     <div class="rail-head wrap">
       <h2 id="h-screens" data-t="screens.h">The real thing</h2>
       <p data-t="screens.p">Real screens from the app. It speaks English and Russian and starts in the language of your Windows.</p>
@@ -140,7 +175,6 @@
 </section>
 
 <section class="spells" id="commands" aria-labelledby="h-spells">
-  <div class="ghost" data-anim aria-hidden="true"><div data-ghost="g.commands">COMMANDS COMMANDS COMMANDS COMMANDS COMMANDS COMMANDS </div></div>
   <div class="spells-foot wrap">
     <div>
       <h2 id="h-spells" data-t="spells.h">What you can cast</h2>
@@ -181,41 +215,7 @@
   </div>
 </section>
 
-<section class="cast wrap" id="cast" aria-labelledby="h-cast">
-  <h2 id="h-cast" data-t="cast.h">Meet the cast</h2>
-  <div class="cast-row">
-    <article class="hero-card c-iris">
-      <div class="pic"><img src="assets/iris-clap.webp" width="760" height="1140" loading="lazy" alt="Iris: red hair, yellow jacket, headphones, palms together" data-ta="alt:iris.a"></div>
-      <p class="plate" data-t="iris.s">Hears the clap</p>
-      <h3 data-t="iris.h">Iris is the microphone</h3>
-      <p data-t="iris.p">She tells a clap from speech, typing and music by its sound: sharp, short, noisy and alone.</p>
-    </article>
-    <article class="hero-card c-reina">
-      <div class="pic"><img src="assets/reina-next.webp" width="640" height="960" loading="lazy" alt="Reina: dark ponytail, white coat, a fist in a pink glove" data-ta="alt:reina.a"></div>
-      <p class="plate" data-t="reina.s">Reads your hands</p>
-      <h3 data-t="reina.h">Reina is the camera</h3>
-      <p data-t="reina.p">She compares 21 points of your hand with the signs you saved, and keeps track of you when other people are in the frame.</p>
-    </article>
-    <article class="hero-card c-akira">
-      <div class="pic"><img src="assets/akira-tangle.webp" width="640" height="960" loading="lazy" alt="Akira: messy pale hair, crooked glasses, tangled in cables" data-ta="alt:akira.a"></div>
-      <p class="plate" data-t="akira.s">Panics for you</p>
-      <h3 data-t="akira.h">Akira is the error handler</h3>
-      <p data-t="akira.p">Camera busy? No window to close? He says exactly what went wrong. He is not calm about it.</p>
-    </article>
-  </div>
-</section>
-
-<section id="tour" class="tour wrap" aria-labelledby="h-tour">
-  <div class="tour-head">
-    <h2 id="h-tour" data-t="tour.h">Quick tour</h2>
-    <p data-t="tour.p">A copy of the app you can click. Your windows are safe: here the signs only pretend.</p>
-  </div>
-  <div id="tour-app"></div>
-  <noscript><p>The clickable copy needs JavaScript. The screens above do not.</p></noscript>
-</section>
-
 <section class="faq" id="faq" aria-labelledby="h-faq">
-  <div class="ghost" data-anim aria-hidden="true"><div data-ghost="g.faq">QUESTIONS QUESTIONS QUESTIONS QUESTIONS QUESTIONS </div></div>
   <div class="faq-in wrap">
     <div class="faq-side">
       <h2 id="h-faq" data-t="faq.h">Fair questions</h2>
@@ -234,7 +234,6 @@
 </section>
 
 <section class="dl" id="download" aria-labelledby="h-dl">
-  <div class="ghost ghost-y" data-anim aria-hidden="true"><div data-ghost="g.dl">DOWNLOAD DOWNLOAD DOWNLOAD DOWNLOAD DOWNLOAD </div></div>
   <div class="wrap">
     <h2 id="h-dl" data-t="dl.h">Your hands are ready</h2>
     <div class="dl-row">
@@ -268,10 +267,9 @@
   <h2 id="h-hello" data-t="hi.h">Applause is accepted on GitHub</h2>
   <p data-t="hi.p">Clapcast is open source under the MIT license. A star helps others find it. A bug report helps Akira sleep.</p>
   <div class="btns">
-    <a class="btn btn-p" href="https://github.com/BDaaac/clapcast"><i><svg aria-hidden="true"><use href="#i-github"/></svg></i><span data-t="hi.star">Star it on GitHub</span></a>
+    <a class="btn btn-y" href="https://github.com/BDaaac/clapcast"><i><svg aria-hidden="true"><use href="#i-github"/></svg></i><span data-t="hi.star">Star it on GitHub</span></a>
     <a class="btn btn-o" href="https://github.com/BDaaac/clapcast/issues"><i><b aria-hidden="true">!</b></i><span data-t="hi.issue">Report a problem</span></a>
   </div>
-  <img src="assets/akira-tangle.webp" width="640" height="960" loading="lazy" alt="">
 </section>
 </main>
 

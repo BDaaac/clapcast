@@ -12,15 +12,14 @@
     'skip': 'Перейти к содержанию', 'logo': 'Clapcast', 'gh': 'Clapcast на GitHub', 'nav': 'Разделы', 'lang': 'Язык', 'foot.nav': 'Ссылки внизу страницы',
     'nav.screens': 'Экраны', 'nav.commands': 'Команды', 'nav.tour': 'Попробовать', 'nav.faq': 'Вопросы', 'nav.download': 'Скачать',
     'hero.small': 'Хлопните. Покажите жест.', 'hero.big': 'Windows послушается.',
-    'hero.lead': 'Clapcast сидит в трее с выключенной камерой и ждёт хлопка. Потом будит веб-камеру, читает жест, выполняет команду, которую вы для него выбрали, и снова засыпает.',
+    'hero.lead': 'Веб-камера спит, пока вы не хлопнете. Потом программа читает жест и выполняет команду, которую вы для него выбрали.',
     'hero.dl': 'Скачать для Windows', 'hero.tour': 'Сначала попробовать',
-    'hero.note': 'Бесплатно, с открытым кодом. Без облака, без регистрации, перчатки не обязательны.',
+    'hero.note': 'Бесплатно, с открытым кодом. Без облака и регистрации.',
     'ring': 'ХЛОПОК • ЖЕСТ • ЕСТЬ! • ХЛОПОК • ЖЕСТ • ЕСТЬ! • ХЛОПОК • ЖЕСТ • ЕСТЬ! • ',
     'alt.listen': 'Ирис в жёлтой куртке поднесла руку к уху и ждёт хлопка',
-    'st.listen': 'Жду хлопок', 'st.clap': 'Хлоп!', 'st.win': 'Слышу!', 'clap': 'Хлопните здесь',
+    'st.clap': 'Хлоп!', 'st.win': 'Слышу!', 'clap': 'Хлопните здесь',
     'tv.mic': 'CH 01 МИКРОФОН', 'tv.cam': 'CH 02 КАМЕРА',
     'say.on': 'Слышу! Камера включена.', 'say.off': 'Камера выключена. Жду хлопок.',
-    'g.screens': 'ЭКРАНЫ', 'g.commands': 'КОМАНДЫ', 'g.faq': 'ВОПРОСЫ', 'g.dl': 'СКАЧАТЬ',
     'screens.h': 'Как выглядит на деле',
     'screens.p': 'Настоящие экраны программы. Она говорит по-русски и по-английски, а при первом запуске берёт язык Windows.',
     'shot.wait.a': 'Главное окно ждёт хлопок: микрофон включён, камера выключена', 'shot.wait.t': 'Ждёт.', 'shot.wait.p': 'Микрофон включён, камера выключена.',
@@ -88,7 +87,6 @@
   const texts = $$('[data-t]').map(el => [el, el.dataset.t]);
   texts.forEach(([el, k]) => { EN[k] ??= el.innerHTML; });
   const attrs = $$('[data-ta]').map(el => { const [a, k] = el.dataset.ta.split(':'); EN[k] ??= el.getAttribute(a); return [el, a, k]; });
-  const ghosts = $$('[data-ghost]').map(el => { EN[el.dataset.ghost] = el.textContent.trim().split(' ')[0]; return el; });
   const t = k => (root.lang === 'ru' && RU[k]) || EN[k];
 
   const relayout = new Set();
@@ -96,7 +94,6 @@
     root.lang = lang;
     texts.forEach(([el, k]) => { el.innerHTML = t(k); });
     attrs.forEach(([el, a, k]) => el.setAttribute(a, t(k)));
-    ghosts.forEach(el => { el.textContent = (t(el.dataset.ghost) + ' ').repeat(12); });
     $$('[data-shot]').forEach(im => {
       const src = `assets/${im.dataset.shot}-${lang}.webp`;
       if (im.getAttribute('src') !== src) im.setAttribute('src', src);
